@@ -6,12 +6,13 @@ import { listBooksByEdition } from '../models/books.js'
 import { getComicVineKey } from '../models/settings.js'
 import { findLiveByIssue } from '../models/downloadQueue.js'
 import { resolveArcId } from '../services/arcIdentity.js'
-import { getReadingListById, getListLength, issuesIn } from '../models/readingLists.js'
+import { getReadingListById, getListLength, setListLength, issuesIn } from '../models/readingLists.js'
+import type { ListLength } from '../readingLists/types.js'
 import { nextWantedIssue, attemptFollow } from '../services/following.js'
 import { fetchSourcePage } from '../lib/comicIndexSource.js'
 import type { App } from '../types.js'
 
-interface FollowBody { kind?: string; editionId?: number; name?: string; listId?: number }
+interface FollowBody { kind?: string; editionId?: number; name?: string; listId?: number; length?: unknown }
 interface FollowParams { kind: string; refId: string }
 
 export interface FollowRouteOpts {
@@ -21,6 +22,9 @@ export interface FollowRouteOpts {
 
 const KINDS: FollowKind[] = ['volume', 'arc', 'list']
 const isKind = (v: unknown): v is FollowKind => KINDS.includes(v as FollowKind)
+
+const LENGTHS: ListLength[] = ['core', 'full']
+const isLength = (v: unknown): v is ListLength => LENGTHS.includes(v as ListLength)
 
 /**
  * The highest plain issue number held in an edition, or null when it holds none. The same
@@ -133,6 +137,11 @@ export default async function followRoutes(app: App, opts: FollowRouteOpts = {})
     } else if (body.kind === 'list') {
       const list = getReadingListById(Number(body.listId))
       if (!list) return reply.code(404).send({ error: 'no such reading list' })
+      // A list is followed in a length, and following it again in the other one is how
+      // you switch. Saved before the attempt below, which has to queue from it.
+      const length = body.length ?? 'core'
+      if (!isLength(length)) return reply.code(400).send({ error: "length is 'core' or 'full'" })
+      setListLength(app.db, list.id, length)
       follow = addFollow(app.db, 'list', list.id, list.name)
     } else {
       const name = (body.name ?? '').trim()

@@ -111,9 +111,17 @@ export function bookReadingLists(db: Db, cvIssueId: number | null | undefined): 
   })
 }
 
+/**
+ * The length a list is read in, which is the length it is followed in. A list you do not
+ * follow reads Core - the story itself - whatever length it was last followed in, so a row
+ * left behind by an unfollow never decides anything.
+ */
 export function getListLength(db: Db, listId: number): ListLength {
-  const row = db.prepare('SELECT length FROM reading_list_length WHERE list_id = ?')
-    .get(listId) as { length: ListLength } | undefined
+  const row = db.prepare(
+    `SELECT l.length FROM reading_list_length l
+     JOIN follow f ON f.kind = 'list' AND f.ref_id = l.list_id
+     WHERE l.list_id = ?`,
+  ).get(listId) as { length: ListLength } | undefined
   return row?.length ?? 'core'
 }
 

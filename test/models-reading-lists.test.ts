@@ -4,6 +4,7 @@ import {
   phasesIn, phaseIssues, issuesIn, hasExtras, nextIssueIndex, getListLength, setListLength,
   bookReadingLists, listsHolding, findReadingListIssue, getReadingListBySlug, getReadingListById,
 } from '../server/models/readingLists.js'
+import { addFollow, removeFollow } from '../server/models/follows.js'
 import { LIST } from './helpers/readingListFixture.js'
 
 vi.mock('../server/readingLists/index.js', async () =>
@@ -44,12 +45,25 @@ test('the next issue is the one after the last you finished', () => {
   expect(nextIssueIndex(core, new Set([101, 102, 103]))).toBe(3)
 })
 
-test('a list reads in Core until you say otherwise, and remembers what you said', () => {
+test('a list reads in the length it is followed in', () => {
   const db = openDb(':memory:')
+  addFollow(db, 'list', LIST.id, LIST.name)
   expect(getListLength(db, LIST.id)).toBe('core')
   setListLength(db, LIST.id, 'full')
   expect(getListLength(db, LIST.id)).toBe('full')
   setListLength(db, LIST.id, 'core')
+  expect(getListLength(db, LIST.id)).toBe('core')
+})
+
+// The length belongs to the follow: the one an unfollowed list was last followed in, or
+// was saved in by the switch this replaced, decides nothing.
+test('a list you do not follow reads in Core, whatever length was saved', () => {
+  const db = openDb(':memory:')
+  setListLength(db, LIST.id, 'full')
+  expect(getListLength(db, LIST.id)).toBe('core')
+  addFollow(db, 'list', LIST.id, LIST.name)
+  expect(getListLength(db, LIST.id)).toBe('full')
+  removeFollow(db, 'list', LIST.id)
   expect(getListLength(db, LIST.id)).toBe('core')
 })
 
@@ -68,6 +82,7 @@ test('an issue is found by its Comic Vine id, and so are the lists holding it', 
 test("an issue's place in a list is counted in that list's length", () => {
   const db = openDb(':memory:')
   expect(bookReadingLists(db, 102)).toEqual([{ slug: 'test-list', name: 'Test List', position: 2, total: 3 }])
+  addFollow(db, 'list', LIST.id, LIST.name)
   setListLength(db, LIST.id, 'full')
   expect(bookReadingLists(db, 102)).toEqual([{ slug: 'test-list', name: 'Test List', position: 3, total: 6 }])
 })

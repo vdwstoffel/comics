@@ -5,7 +5,8 @@ import { openDb } from '../server/db.js'
 import { upsertEdition, updateEdition } from '../server/models/editions.js'
 import { insertBook, updateBook } from '../server/models/books.js'
 import { setProgress } from '../server/models/progress.js'
-import { getListLength } from '../server/models/readingLists.js'
+import { setListLength } from '../server/models/readingLists.js'
+import { addFollow } from '../server/models/follows.js'
 import type { Config } from '../server/config.js'
 
 vi.mock('../server/readingLists/index.js', async () =>
@@ -75,18 +76,18 @@ test('a started list continues at the next comic, and only when you have it', as
   } finally { await t.cleanup() }
 })
 
-test('the shelf counts where you are in Full once you read it in Full', async () => {
+test('the shelf counts where you are in Full once you follow it in Full', async () => {
   const t = await setup()
   try {
     t.own(101, true)
-    await t.app.inject({ method: 'PUT', url: '/api/lists/test-list/length', payload: { length: 'full' } })
+    addFollow(t.db, 'list', 7, 'Test List')
+    setListLength(t.db, 7, 'full')
     const list = (await t.app.inject({ url: '/api/lists' })).json().lists[0]
     expect(list).toMatchObject({ size: { core: 3, full: 6 }, length: 'full', total: 6, read: 1 })
   } finally { await t.cleanup() }
 })
 
-// The page is sent everything in Full and leaves the tie-ins out itself, so the switch
-// redraws without asking again.
+// The page draws every issue whatever the length, so it is sent them all.
 test('a list comes whole, every tie-in marked, every issue owned or matched', async () => {
   const t = await setup()
   try {
@@ -146,21 +147,16 @@ test('a list that does not exist is a 404', async () => {
   const t = await setup()
   try {
     expect((await t.app.inject({ url: '/api/lists/nope' })).statusCode).toBe(404)
-    expect((await t.app.inject({ method: 'PUT', url: '/api/lists/nope/length', payload: { length: 'full' } })).statusCode).toBe(404)
   } finally { await t.cleanup() }
 })
 
-test('switching length is saved, and only to a length there is', async () => {
+test('a list says the length it is followed in, and Core once it is not', async () => {
   const t = await setup()
   try {
-    const res = await t.app.inject({ method: 'PUT', url: '/api/lists/test-list/length', payload: { length: 'full' } })
-    expect(res.json()).toEqual({ length: 'full' })
-    expect(getListLength(t.db, 7)).toBe('full')
+    setListLength(t.db, 7, 'full')
+    expect((await t.app.inject({ url: '/api/lists/test-list' })).json().length).toBe('core')
+    addFollow(t.db, 'list', 7, 'Test List')
     expect((await t.app.inject({ url: '/api/lists/test-list' })).json().length).toBe('full')
-
-    const bad = await t.app.inject({ method: 'PUT', url: '/api/lists/test-list/length', payload: { length: 'long' } })
-    expect(bad.statusCode).toBe(400)
-    expect(getListLength(t.db, 7)).toBe('full')
   } finally { await t.cleanup() }
 })
 

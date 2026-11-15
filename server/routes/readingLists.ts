@@ -1,6 +1,6 @@
 import {
   listReadingLists, getReadingListBySlug, issuesIn, hasExtras, nextIssueIndex,
-  getListLength, setListLength, findReadingListIssue,
+  getListLength, findReadingListIssue,
 } from '../models/readingLists.js'
 import type { ListLength, ReadingList, ReadingListIssue } from '../readingLists/types.js'
 import { ownedIssueIds } from '../models/arcs.js'
@@ -14,9 +14,6 @@ import { fetchSourcePage } from '../lib/comicIndexSource.js'
 import type { App, Db } from '../types.js'
 
 interface SlugParams { slug: string }
-
-const LENGTHS: ListLength[] = ['core', 'full']
-const isLength = (v: unknown): v is ListLength => LENGTHS.includes(v as ListLength)
 
 /**
  * One entry as the page draws it, in the arc page's own terms - an owned issue carries its
@@ -101,10 +98,10 @@ export default async function readingListRoutes(app: App, opts: ReadingListRoute
   })
 
   /**
-   * The whole list, in Full, with every tie-in marked. The page leaves the tie-ins out
-   * itself when it reads in Core, so flipping the switch redraws without a request; what
-   * it cannot work out alone is where you are, so the next issue comes from here, in both
-   * lengths, by the same rule a follow uses.
+   * The whole list, every tie-in marked, which is how the page draws it whatever length
+   * you follow in - the length decides only what it counts and where you are. Where you
+   * are is the one thing it cannot work out alone, so the next issue comes from here, in
+   * both lengths, by the same rule a follow uses.
    */
   app.get<{ Params: SlugParams }>('/api/lists/:slug', async (req, reply) => {
     const list = getReadingListBySlug(req.params.slug)
@@ -136,16 +133,6 @@ export default async function readingListRoutes(app: App, opts: ReadingListRoute
         })),
       })),
     }
-  })
-
-  /** Read this list short or long. Follow reads the same row, so what it queues follows. */
-  app.put<{ Params: SlugParams; Body: { length?: unknown } }>('/api/lists/:slug/length', async (req, reply) => {
-    const list = getReadingListBySlug(req.params.slug)
-    if (!list) return reply.code(404).send({ error: 'no such reading list' })
-    const length = req.body?.length
-    if (!isLength(length)) return reply.code(400).send({ error: "length is 'core' or 'full'" })
-    setListLength(app.db, list.id, length)
-    return { length }
   })
 
   /**

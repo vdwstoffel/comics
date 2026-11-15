@@ -32,6 +32,7 @@ test('a comic says where it falls in each list holding it', async () => {
   try {
     const res = await t.app.inject({ url: `/api/books/${t.book.id}` })
     expect(res.json().readingLists).toEqual([{ slug: 'test-list', name: 'Test List', position: 2, total: 3 }])
+    addFollow(t.db, 'list', 7, 'Test List')
     setListLength(t.db, 7, 'full')
     expect((await t.app.inject({ url: `/api/books/${t.book.id}` })).json().readingLists)
       .toEqual([{ slug: 'test-list', name: 'Test List', position: 3, total: 6 }])

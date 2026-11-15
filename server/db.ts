@@ -385,10 +385,11 @@ CREATE TABLE IF NOT EXISTS last_scrape (
   finished_at  TEXT NOT NULL
 );
 
--- Whether a reading list is read in Core or Full. In the database rather than the browser
--- because Follow runs here: the next issue it queues has to come from the same length the
--- page shows. Lists live in code (server/readingLists), so list_id is the id a list file
--- declares and there is nothing to reference. No row reads as Core.
+-- Whether a followed reading list is followed in Core or Full. In the database rather than
+-- the browser because Follow runs here: the next issue it queues has to come from the same
+-- length the page counts in. Lists live in code (server/readingLists), so list_id is the id
+-- a list file declares and there is nothing to reference. No row, or no follow, reads as
+-- Core.
 CREATE TABLE IF NOT EXISTS reading_list_length (
   list_id INTEGER PRIMARY KEY,
   length  TEXT NOT NULL CHECK (length IN ('core', 'full'))

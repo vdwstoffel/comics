@@ -5,7 +5,7 @@ import { upsertEdition, updateEdition } from '../server/models/editions.js'
 import { insertBook, updateBook } from '../server/models/books.js'
 import { setProgress } from '../server/models/progress.js'
 import { addFollow, listFollows } from '../server/models/follows.js'
-import { setListLength } from '../server/models/readingLists.js'
+import { getListLength, setListLength } from '../server/models/readingLists.js'
 import { setComicVineKey } from '../server/models/settings.js'
 import { nextWantedIssue } from '../server/services/following.js'
 import followRoutes from '../server/routes/follows.js'
@@ -42,7 +42,7 @@ test('in Core, the next issue skips the tie-in', () => {
   })
 })
 
-// The page and the follow read one saved length, so switching changes what comes next.
+// The follow is made in a length, and following in the other one changes what comes next.
 test('in Full, the next issue is the tie-in, filed under its own volume', () => {
   const t = seed()
   t.own(101, true)
@@ -94,6 +94,22 @@ test('a list is followed by its id, under its own name', async () => {
     expect(res.json().follow).toMatchObject({ kind: 'list', refId: 7, name: 'Test List' })
     const missing = await t.app.inject({ method: 'POST', url: '/api/follows', payload: { kind: 'list', listId: 99 } })
     expect(missing.statusCode).toBe(404)
+  } finally { await t.cleanup() }
+})
+
+// The length is chosen as you follow, and following again in the other one is the switch.
+test('a list is followed in a length, Core unless it says, and switched by following again', async () => {
+  const t = await routes()
+  try {
+    const follow = (payload: object) => t.app.inject({ method: 'POST', url: '/api/follows', payload: { kind: 'list', listId: 7, ...payload } })
+    expect((await follow({})).statusCode).toBe(200)
+    expect(getListLength(t.db, 7)).toBe('core')
+    expect((await follow({ length: 'full' })).statusCode).toBe(200)
+    expect(getListLength(t.db, 7)).toBe('full')
+    expect(listFollows(t.db)).toHaveLength(1)
+
+    expect((await follow({ length: 'long' })).statusCode).toBe(400)
+    expect(getListLength(t.db, 7)).toBe('full')
   } finally { await t.cleanup() }
 })
 

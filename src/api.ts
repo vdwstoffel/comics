@@ -368,7 +368,7 @@ export interface ApiReadingListSummary {
   cover: string | null
   /** How many issues each length holds. Full is Core's size on a list with no tie-ins. */
   size: { core: number; full: number }
-  /** The length you read it in. The counts below are in it. */
+  /** The length you follow it in - Core when you do not. The counts below are in it. */
   length: ListLength
   total: number
   read: number
@@ -399,8 +399,9 @@ export interface ApiListPhase {
 export interface ReadingListsResponse { lists: ApiReadingListSummary[] }
 
 /**
- * A whole list, in Full, every tie-in marked - the page leaves them out itself in Core.
- * `next` is where you are in each length, by Comic Vine id, worked out by the server with
+ * A whole list, every tie-in marked, which is how the page draws it whatever the length.
+ * `length` is the one you follow it in, Core when you do not. `next` is where you are in
+ * each length, by Comic Vine id, worked out by the server with
  * the rule a follow uses so the two never disagree; null once you have read it all.
  */
 export interface ReadingListResponse {
@@ -975,11 +976,6 @@ export const api = {
 
   getReadingLists: () => json<ReadingListsResponse>('/api/lists'),
   getReadingList: (slug: string) => json<ReadingListResponse>(`/api/lists/${encodeURIComponent(slug)}`),
-  /** Read a list in Core or Full. Saved on the server, because Follow reads it too. */
-  setReadingListLength: (slug: string, length: ListLength) =>
-    json<{ length: ListLength }>(`/api/lists/${encodeURIComponent(slug)}/length`, {
-      method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ length }),
-    }),
   /** A gap in a reading list. Where it lands is the server's decision, as for an arc. */
   downloadListIssue: (cvIssueId: number, indexId?: number) =>
     json<QueuedResponse>(`/api/lists/issues/${cvIssueId}/download`, pickedRowPost(indexId)),
@@ -1150,11 +1146,14 @@ export const api = {
       body: JSON.stringify({ kind: 'arc', name }),
     }),
 
-  /** A reading list is followed by the id its file declares. */
-  followList: (listId: number) =>
+  /**
+   * A reading list is followed by the id its file declares, in a length. Following one
+   * you already follow, in the other length, is how you switch.
+   */
+  followList: (listId: number, length: ListLength = 'core') =>
     json<{ follow: ApiFollowRef }>('/api/follows', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ kind: 'list', listId }),
+      body: JSON.stringify({ kind: 'list', listId, length }),
     }),
 
   unfollow: (kind: FollowKind, refId: number) =>
