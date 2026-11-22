@@ -29,6 +29,15 @@ const TRAILING_NUMBER_RE = /^(?:(.*\S)\s+)?(\d+(?:\.\w+)?)$/
 // the rule above and keeps its whole name.
 const TITLED_NUMBER_RE = /^(?:(.*\S)\s+)?(\d+(?:\.\w+)?)\s+[-–—]\s+\S.*$/
 
+// A number written after "#" is the issue whatever follows it - "Amazing Spider-Man Annual
+// #01 - 1964", where the year closing the name would otherwise be read as the number.
+const HASH_NUMBER_RE = /^(.*?)\s*#(\d+(?:\.\w+)?)(?:\s.*)?$/
+
+// "v1" or "Vol. 2" between the series and its number: which volume of that name, the way a
+// complete-run pack tells the 1963 Amazing Spider-Man from the 1999 one. Only taken off
+// when a number follows, so an omnibus "v02" stays the title it is.
+const VOLUME_MARKER_RE = /^(.*\S)\s+v(?:ol\.?\s*)?(\d+)$/i
+
 // Leading zeros are a file-name padding convention, not part of the issue number.
 const PADDED_NUMBER_RE = /^(-?)0*(\d+)(\.\w+)?$/
 
@@ -114,6 +123,8 @@ export interface ParsedComicName {
   series: string
   /** Normalised, so "020" and "24.NOW" arrive as "20" and "24.now". Null when there is none. */
   number: string | null
+  /** The "1" of "v1", unpadded. Null when the name carries none. */
+  volumeMarker: string | null
 }
 
 /**
@@ -125,9 +136,11 @@ export interface ParsedComicName {
 export function parseComicFileName(fileName: string): ParsedComicName {
   const stem = fileStem(fileName)
   const [, nameFromFile = '', numberFromFile = ''] =
-    TRAILING_NUMBER_RE.exec(stem) ?? TITLED_NUMBER_RE.exec(stem) ?? []
+    HASH_NUMBER_RE.exec(stem) ?? TRAILING_NUMBER_RE.exec(stem) ?? TITLED_NUMBER_RE.exec(stem) ?? []
   const number = normalizeIssueNumber(numberFromFile)
   // With no trailing number the whole stem is the name - "Avengers Omnibus" is a title,
   // not a series with a missing number.
-  return { series: (number === null ? stem : nameFromFile).trim(), number }
+  if (number === null) return { series: stem, number, volumeMarker: null }
+  const [, series = nameFromFile, marker] = VOLUME_MARKER_RE.exec(nameFromFile.trim()) ?? []
+  return { series: series.trim(), number, volumeMarker: normalizeIssueNumber(marker) }
 }

@@ -12,6 +12,8 @@ export interface BulkVolumeGroupProps {
   rows: BulkRow[]
   /** True when Comic Vine could not be read, so the list is empty for a reason worth saying. */
   unavailable?: boolean
+  /** The files are in a collection, where an unmatched one stays rather than uploading. */
+  staged?: boolean
   progress: Record<string, RowProgress>
   onPick: (key: string, issue: BulkIssue) => void
   onToggleReplace: (key: string) => void
@@ -54,7 +56,7 @@ function ProgressCell({ at }: { at: RowProgress | undefined }) {
  * reads as wrong at a glance - a wrong issue number in a list of forty does not.
  */
 export default function BulkVolumeGroup({
-  volume, editionName, allRows, rows, unavailable, progress, onPick, onToggleReplace,
+  volume, editionName, allRows, rows, unavailable, staged = false, progress, onPick, onToggleReplace,
 }: BulkVolumeGroupProps) {
   const matched = rows.filter((r) => r.issue != null).length
   const label = `${editionName} — ${volume.issues.length} issues, ${matched} matched`
@@ -73,7 +75,7 @@ export default function BulkVolumeGroup({
       {unavailable && (
         <p className="bulk-group__warn">
           Comic Vine could not be read, so this volume has no issue list to match against.
-          The files below will upload unmatched.
+          {staged ? 'The files below stay in the collection.' : 'The files below will upload unmatched.'}
         </p>
       )}
 

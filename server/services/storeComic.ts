@@ -1,7 +1,7 @@
 import { mkdir, rename, unlink } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { listPages } from '../lib/cbz.js'
-import { isCbr, convertCbrToCbz } from '../lib/cbr.js'
+import { isCbr, isRarFile, convertCbrToCbz } from '../lib/cbr.js'
 import { createComicVine, CvApiError } from '../lib/comicvine.js'
 import { comicFileName } from '../lib/comicFileName.js'
 import { editionFolderPath, dedupeDestPath } from '../lib/paths.js'
@@ -69,12 +69,18 @@ export async function storeComic(
   const { db, config } = ctx
   let name = originalName
 
-  // A .cbr becomes a .cbz first; the library holds one archive format.
+  // A .cbr becomes a .cbz first; the library holds one archive format. A RAR is known by
+  // its contents as well as its name: packs ship RARs named .cbz, and one opened as the
+  // zip its name claims reads as having no pages at all. Renamed, it goes the same way.
   let cbzTmpPath = tmpPath
   let cbrTmpPath: string | undefined
-  if (isCbr(tmpPath)) {
+  if (isCbr(tmpPath) || await isRarFile(tmpPath)) {
     cbrTmpPath = tmpPath
-    cbzTmpPath = tmpPath.replace(/\.cbr$/i, '.cbz')
+    if (!isCbr(tmpPath)) {
+      cbrTmpPath = tmpPath.replace(/(\.[^./]*)?$/, '.cbr')
+      await rename(tmpPath, cbrTmpPath)
+    }
+    cbzTmpPath = cbrTmpPath.replace(/\.cbr$/i, '.cbz')
     try {
       await convertCbrToCbz(cbrTmpPath, cbzTmpPath)
     } catch {

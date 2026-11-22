@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import type { ApiVolumeIssues, CvVolumeMatch, PostDownloads, PostPart } from '../api'
 import { uploadComic, stageCollection, fileStagedComic } from '../lib/uploadComic'
-import { buildRows, claimForVolume, assignIssue, availableIssues } from '../lib/bulkMatch'
+import { buildRows, claimForVolume, assignIssue, availableIssues, markFiled } from '../lib/bulkMatch'
 import type { BulkIssue, BulkRow, BulkVolume } from '../lib/bulkMatch'
 import { countBatch, summarise, willUpload } from '../lib/bulkProgress'
 import type { RowProgress } from '../lib/bulkProgress'
@@ -234,8 +234,10 @@ function BulkAdd({ collectionId }: { collectionId: number | null }) {
   async function run() {
     setRunning(true)
     setFinished(false)
-    const sending = rows.filter(willUpload)
-    setProgress(Object.fromEntries(sending.map((r) => [r.key, { status: 'pending' as const }])))
+    const sending = rows.filter((r) => willUpload(r, collectionId != null))
+    // Added to, not replaced: a comic filed by an earlier press keeps saying so.
+    setProgress((p) => ({ ...p, ...Object.fromEntries(sending.map((r) => [r.key, { status: 'pending' as const }])) }))
+    const landed = new Set<string>()
 
     for (const row of sending) {
       const file = filesRef.current.get(row.key)
@@ -274,6 +276,7 @@ function BulkAdd({ collectionId }: { collectionId: number | null }) {
             replaceFailed: res.replaceFailed === true,
           },
         }))
+        landed.add(row.key)
       } catch (err) {
         setProgress((p) => ({
           ...p,
@@ -290,18 +293,20 @@ function BulkAdd({ collectionId }: { collectionId: number | null }) {
     // What is left of a collection - skipped, failed - is still waiting in the queue's
     // review list, and the count there is now wrong.
     if (collectionId != null) qc.invalidateQueries({ queryKey: ['download'] })
+    setRows((rs) => markFiled(rs, landed))
     setRunning(false)
     setFinished(true)
   }
 
-  const counts = countBatch(rows)
+  const staged = collectionId != null
+  const counts = countBatch(rows, staged)
   const done = summarise(progress)
   const leftovers = rows.filter((r) => r.volumeId === null && r.state !== 'ignored')
   const ignored = rows.filter((r) => r.state === 'ignored')
   const freeByVolume = chosen.map((c) => ({ volume: c.volume, issues: availableIssues(rows, c.volume) }))
-  const staged = collectionId != null
-  // Comics a finished run left in the collection: skipped as already yours, or failed.
-  const leftInCollection = staged && finished ? rows.filter((r) => r.state !== 'ignored').length - done.added - done.bare : 0
+  // Comics a finished run left in the collection: not matched yet, skipped as already
+  // yours, or failed.
+  const leftInCollection = staged && finished ? rows.filter((r) => r.state !== 'ignored' && r.state !== 'filed').length : 0
   const verb = staged ? 'File' : 'Upload'
 
   return (
@@ -480,6 +485,7 @@ function BulkAdd({ collectionId }: { collectionId: number | null }) {
           allRows={rows}
           rows={rows.filter((r) => r.volumeId === c.volume.volumeId)}
           unavailable={c.unavailable}
+          staged={staged}
           progress={progress}
           onPick={pickIssue}
           onToggleReplace={toggleReplace}
@@ -492,8 +498,10 @@ function BulkAdd({ collectionId }: { collectionId: number | null }) {
             <strong>{leftovers.length} file{leftovers.length === 1 ? '' : 's'} not placed yet</strong>
             <span className="bulk-group__meta">
               Search another volume above — annuals are a volume of their own — or pick
-              the issue by hand. Anything left will upload unmatched and wait on the
-              Settings list.
+              the issue by hand.{' '}
+              {staged
+                ? 'Anything left stays in the collection, to match later or discard.'
+                : 'Anything left will upload unmatched and wait on the Settings list.'}
             </span>
           </header>
           <ul className="bulk-group__rows">
@@ -535,7 +543,9 @@ function BulkAdd({ collectionId }: { collectionId: number | null }) {
           <span className="bulk-actions__note">
             {counts.replacing > 0 && <>{counts.replacing} will replace and delete · </>}
             {counts.skipped > 0 && <>{counts.skipped} skipped · </>}
-            {counts.needsIssue > 0 && <>{counts.needsIssue} still need an issue</>}
+            {staged
+              ? counts.staying > 0 && <>{counts.staying} stay in the collection</>
+              : counts.needsIssue > 0 && <>{counts.needsIssue} still need an issue</>}
           </span>
         </div>
       )}
@@ -555,8 +565,8 @@ function BulkAdd({ collectionId }: { collectionId: number | null }) {
             <> The bare ones are on the <Link to="/settings/metadata">metadata list</Link>.</>
           )}
           {leftInCollection > 0 && (
-            <> {leftInCollection} {leftInCollection === 1 ? 'is' : 'are'} still in the collection — discard
-            {leftInCollection === 1 ? ' it' : ' them'} above once you are sure.</>
+            <> {leftInCollection} {leftInCollection === 1 ? 'is' : 'are'} still in the collection, to
+            match later or discard above.</>
           )}
         </p>
       )}

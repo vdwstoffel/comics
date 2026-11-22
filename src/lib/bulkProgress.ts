@@ -32,25 +32,34 @@ export interface BatchCounts {
   ignored: number
   /** Rows claimed by a volume but still without an issue. */
   needsIssue: number
+  /** From a collection: the rows the button leaves where they are, matched to nothing yet. */
+  staying: number
 }
 
-/** Is this row one the Upload button will actually send? */
-export function willUpload(row: BulkRow): boolean {
-  if (row.state === 'ignored') return false
+/**
+ * Is this row one the Upload button will actually send?
+ *
+ * Picked from disk, matched, needs-issue and unplaced all go up - an unmatched file still
+ * lands, and is findable afterwards on the follow-up list. From a collection only a match
+ * is filed: the collection is already where an unmatched comic waits, and filing it bare
+ * would only move it somewhere harder to match from.
+ */
+export function willUpload(row: BulkRow, staged = false): boolean {
+  if (row.state === 'ignored' || row.state === 'filed') return false
   if (row.state === 'owned-here' || row.state === 'owned-elsewhere') return row.replace
-  // matched, needs-issue and unplaced all go up - an unmatched file still lands, and is
-  // findable afterwards on the follow-up list.
-  return true
+  return staged ? row.state === 'matched' : true
 }
 
-export function countBatch(rows: BulkRow[]): BatchCounts {
+export function countBatch(rows: BulkRow[], staged = false): BatchCounts {
   const owned = (r: BulkRow) => r.state === 'owned-here' || r.state === 'owned-elsewhere'
+  const unmatched = (r: BulkRow) => r.state === 'needs-issue' || r.state === 'unplaced'
   return {
-    toUpload: rows.filter(willUpload).length,
+    toUpload: rows.filter((r) => willUpload(r, staged)).length,
     replacing: rows.filter((r) => owned(r) && r.replace).length,
     skipped: rows.filter((r) => owned(r) && !r.replace).length,
     ignored: rows.filter((r) => r.state === 'ignored').length,
     needsIssue: rows.filter((r) => r.state === 'needs-issue').length,
+    staying: staged ? rows.filter(unmatched).length : 0,
   }
 }
 

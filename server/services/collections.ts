@@ -1,7 +1,7 @@
 import { copyFile, link, mkdir, readdir, rename, rm, stat, unlink } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { isCbr } from '../lib/cbr.js'
+import { isCbr, isRarFile } from '../lib/cbr.js'
 import { surveyZip, unpackComics } from '../lib/zipPack.js'
 import type { ZipSurvey } from '../lib/zipPack.js'
 import { naturalCompare } from '../lib/naturalSort.js'
@@ -49,9 +49,9 @@ function comicName(name: string): string {
   return name.replace(ZIP_RE, '.cbz')
 }
 
-/** Whether a file is a comic by its contents: a .cbr, or a zip of pages. */
-function isComic(tmpPath: string, survey: ZipSurvey | null): boolean {
-  return isCbr(tmpPath) || (survey != null && survey.images > 0)
+/** Whether a file is a comic by its contents: a .cbr - a RAR, whatever it is called - or a zip of pages. */
+async function isComic(tmpPath: string, survey: ZipSurvey | null): Promise<boolean> {
+  return isCbr(tmpPath) || (survey != null && survey.images > 0) || isRarFile(tmpPath)
 }
 
 /** The least an unpack is allowed, so a small zip of deflated pages is not refused. */
@@ -74,7 +74,7 @@ async function stage(_ctx: Ctx, tmpPath: string, name: string, dest: string, sur
       const { size } = await stat(tmpPath)
       return await unpackComics(tmpPath, dest, { bytesLeft: Math.max(size * 2, MIN_UNPACK_BYTES) })
     }
-    if (!isComic(tmpPath, survey)) return []
+    if (!(await isComic(tmpPath, survey))) return []
     const target = dedupeDestPath(dest, comicName(name))
     await rename(tmpPath, target)
     return [basename(target)]

@@ -10,7 +10,9 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { isCbr, convertCbrToCbz } from '../server/lib/cbr.js'
+import { isCbr, isRarFile, convertCbrToCbz } from '../server/lib/cbr.js'
+import { makeRar } from './helpers/makeRar.js'
+import { makeCbz } from './helpers/makeCbz.js'
 import { listPages, readPage } from '../server/lib/cbz.js'
 
 let dir: string
@@ -29,6 +31,13 @@ test('isCbr detects .cbr extension case-insensitively', () => {
   expect(isCbr('/some/path/Comic.CBR')).toBe(true)
   expect(isCbr('/some/path/Comic.cbz')).toBe(false)
   expect(isCbr('/some/path/Comic.zip')).toBe(false)
+})
+
+// The name is what a pack gets wrong, so the contents are what decide.
+test('isRarFile knows a RAR by its contents, whatever it is called, and a zip is not one', async () => {
+  expect(await isRarFile(await makeRar(dir, ['p1.png'], 'misnamed.cbz'))).toBe(true)
+  expect(await isRarFile(await makeCbz(dir, ['p1.png'], 'real.cbz'))).toBe(false)
+  expect(await isRarFile(join(dir, 'not-there.cbz'))).toBe(false)
 })
 
 test('convertCbrToCbz: images are natural-sorted and ComicInfo.xml is preserved', async () => {

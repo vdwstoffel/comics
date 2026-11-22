@@ -1,7 +1,7 @@
 // node-unrar-js loads the whole archive into memory (one-time import cost).
 import { createExtractorFromData } from 'node-unrar-js'
 import archiver from 'archiver'
-import { readFile, unlink } from 'node:fs/promises'
+import { open, readFile, unlink } from 'node:fs/promises'
 import { createWriteStream } from 'node:fs'
 import { naturalCompare } from './naturalSort.js'
 
@@ -9,6 +9,30 @@ const IMAGE_RE = /\.(jpe?g|png|webp|gif)$/i
 
 export function isCbr(filePath: string): boolean {
   return /\.cbr$/i.test(filePath)
+}
+
+/** How every RAR opens, version 4 or 5. */
+const RAR_SIGNATURE = Buffer.from('Rar!\x1a\x07', 'latin1')
+
+/**
+ * Whether a file is a RAR by its contents, whatever it is called.
+ *
+ * isCbr can only read the name, and the name is what a pack gets wrong: Amazing Spider-Man
+ * 571 to 663 arrived as RARs named .cbz. A file that cannot be read is not one.
+ */
+export async function isRarFile(filePath: string): Promise<boolean> {
+  const head = Buffer.alloc(RAR_SIGNATURE.length)
+  try {
+    const fh = await open(filePath)
+    try {
+      const { bytesRead } = await fh.read(head, 0, head.length, 0)
+      return bytesRead === head.length && head.equals(RAR_SIGNATURE)
+    } finally {
+      await fh.close()
+    }
+  } catch {
+    return false
+  }
 }
 
 export interface ExtractedEntry {

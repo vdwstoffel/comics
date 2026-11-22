@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { isComicFile, buildRows, claimForVolume, availableIssues, assignIssue } from '../src/lib/bulkMatch'
+import { isComicFile, buildRows, claimForVolume, availableIssues, assignIssue, markFiled } from '../src/lib/bulkMatch'
 import type { BulkIssue, BulkVolume, BulkRow } from '../src/lib/bulkMatch'
 
 const issue = (id: number, number: string | null, over: Partial<BulkIssue> = {}): BulkIssue => ({
@@ -244,4 +244,71 @@ test('a later volume still cannot steal a row that was matched', () => {
   const first = claimForVolume(rows('Avengers 001.cbr'), v2013)
   const second = claimForVolume(first, v2016)
   expect(stateOf(second, 'Avengers 001.cbr').volumeId).toBe(42)
+})
+
+// A complete-run pack: the 1963 numbering marked v1, the 1999 relaunch marked v2.
+const asm1963 = (issues: BulkIssue[]) => volume({ volumeId: 2127, name: 'The Amazing Spider-Man', startYear: 1963, editionId: null, issues })
+const asm1999 = (issues: BulkIssue[]) => volume({ volumeId: 6650, name: 'The Amazing Spider-Man', startYear: 1999, editionId: null, issues })
+
+test('a volume marker in the file name does not stop the series agreeing', () => {
+  const out = claimForVolume(rows('Amazing Spider-Man v1 001.cbr'), asm1963([issue(1, '1')]))
+  expect(stateOf(out, 'Amazing Spider-Man v1 001.cbr').state).toBe('matched')
+})
+
+// v1 054 and v2 54 are different comics. A volume takes the marker it numbers best, and
+// the other waits for its own volume rather than colliding on the same issues.
+test('a volume takes the marker group it numbers best and leaves the other unplaced', () => {
+  const out = claimForVolume(
+    rows('Amazing Spider-Man v1 001.cbr', 'Amazing Spider-Man v1 002.cbr', 'Amazing Spider-Man v1 500.cbr', 'Amazing Spider-Man v2 01.cbr'),
+    asm1963([issue(1, '1'), issue(2, '2'), issue(3, '500')]),
+  )
+  expect(stateOf(out, 'Amazing Spider-Man v1 001.cbr').issue?.id).toBe(1)
+  expect(stateOf(out, 'Amazing Spider-Man v1 002.cbr').issue?.id).toBe(2)
+  expect(stateOf(out, 'Amazing Spider-Man v1 500.cbr').issue?.id).toBe(3)
+  const left = stateOf(out, 'Amazing Spider-Man v2 01.cbr')
+  expect(left.state).toBe('unplaced')
+  expect(left.volumeId).toBe(null)
+})
+
+test('the marker group left behind is taken by the next volume', () => {
+  const first = claimForVolume(
+    rows('Amazing Spider-Man v1 001.cbr', 'Amazing Spider-Man v1 002.cbr', 'Amazing Spider-Man v2 01.cbr'),
+    asm1963([issue(1, '1'), issue(2, '2')]),
+  )
+  const second = claimForVolume(first, asm1999([issue(90, '1')]))
+  const row = stateOf(second, 'Amazing Spider-Man v2 01.cbr')
+  expect(row.state).toBe('matched')
+  expect(row.volumeId).toBe(6650)
+  expect(row.issue?.id).toBe(90)
+  expect(stateOf(second, 'Amazing Spider-Man v1 001.cbr').volumeId).toBe(2127)
+})
+
+// The confident wrong match: with its v1 twin missing, nothing collides, and v2 54 would
+// be filed as the 1963 #54.
+test('a v2 file is not given a v1 issue its twin is missing from', () => {
+  const out = claimForVolume(
+    rows('Amazing Spider-Man v1 053.cbr', 'Amazing Spider-Man v1 055.cbr', 'Amazing Spider-Man v2 54.cbr'),
+    asm1963([issue(53, '53'), issue(54, '54'), issue(55, '55')]),
+  )
+  expect(stateOf(out, 'Amazing Spider-Man v2 54.cbr').state).toBe('unplaced')
+  expect(stateOf(out, 'Amazing Spider-Man v2 54.cbr').issue).toBe(null)
+})
+
+test('markers a volume numbers equally well are not guessed between', () => {
+  const out = claimForVolume(
+    rows('Amazing Spider-Man v1 001.cbr', 'Amazing Spider-Man v2 001.cbr'),
+    asm1963([issue(1, '1')]),
+  )
+  expect(out.every((r) => r.state === 'unplaced' && r.volumeId === null)).toBe(true)
+})
+
+// A filed row stays in the table for exactly this: offered again, its issue is a duplicate
+// one click away.
+test('a filed row keeps its issue out of the picker, and no later volume takes it', () => {
+  const v = volume()
+  const filed = markFiled(claimForVolume(rows('Avengers 020 (2013).cbr'), v), new Set(['0:Avengers 020 (2013).cbr']))
+  expect(filed[0].state).toBe('filed')
+  expect(availableIssues(filed, v).map((i) => i.id)).toEqual([2, 3, 4])
+  const later = claimForVolume(filed, volume({ volumeId: 77, issues: [issue(70, '20')] }))
+  expect(later[0].volumeId).toBe(42)
 })

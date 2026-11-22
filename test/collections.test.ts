@@ -13,6 +13,7 @@ import { reconcileCollections } from '../server/services/collections.js'
 import { createCollection, getCollection } from '../server/models/collections.js'
 import { makeCbz } from './helpers/makeCbz.js'
 import { makeZip } from './helpers/makeZip.js'
+import { makeRar } from './helpers/makeRar.js'
 import type { FastifyInstance } from 'fastify'
 import type { Config } from '../server/config.js'
 
@@ -163,6 +164,39 @@ test('a comic that fails to store stays in the collection to try again', async (
   const res = await app.inject({ method: 'POST', url: `/api/collections/${collection.id}/file`, payload: { file: 'Venom 003.cbz' } })
   expect(res.statusCode).toBe(400)
   expect((await app.inject({ url: `/api/collections/${collection.id}` })).json().files).toEqual(['Venom 001.cbz', 'Venom 003.cbz'])
+})
+
+// How a complete-run pack shipped Amazing Spider-Man 571 to 663: RARs under a .cbz name.
+// Opened as the zip its name claims, each read as having no pages and was refused.
+test('a RAR named .cbz is filed out of a collection as the .cbr it really is', async () => {
+  const rar = await makeRar(src, ['p1.png', 'p2.png'], 'rar.cbz')
+  const pack = await makeZip(src, [{ name: 'Venom 001.cbz', path: cbz }, { name: 'Venom 002.cbz', path: rar }])
+  const { collection } = (await app.inject({ method: 'POST', url: '/api/collections', payload: uploadForm(pack, 'Venom.zip') })).json()
+
+  const res = await app.inject({
+    method: 'POST', url: `/api/collections/${collection.id}/file`,
+    payload: { file: 'Venom 002.cbz', edition: 'Venom (2018)' },
+  })
+  expect(res.statusCode).toBe(200)
+  expect(res.json().book.pageCount).toBe(2)
+  const stored = join(app.config.comicsDir, 'Venom', 'Venom (2018)', 'Venom 002.cbz')
+  expect(readFileSync(stored).subarray(0, 2).toString('latin1')).toBe('PK')
+  expect(readdirSync(app.config.tmpDir)).toEqual([])
+})
+
+test('a RAR named .cbz uploaded alone is stored', async () => {
+  const rar = await makeRar(src, ['p1.png', 'p2.png', 'p3.png'], 'rar.cbz')
+  const res = await app.inject({ method: 'POST', url: '/api/upload', payload: uploadForm(rar, 'Venom 001.cbz', { edition: 'Venom' }) })
+  expect(res.statusCode).toBe(200)
+  expect(res.json().book.pageCount).toBe(3)
+})
+
+test('the bulk page holds a lone RAR named .cbz for review', async () => {
+  const rar = await makeRar(src, ['p1.png'], 'rar.cbz')
+  const res = await app.inject({ method: 'POST', url: '/api/collections', payload: uploadForm(rar, 'Venom 001.cbz') })
+  expect(res.statusCode).toBe(200)
+  const { collection } = res.json()
+  expect((await app.inject({ url: `/api/collections/${collection.id}` })).json().files).toEqual(['Venom 001.cbz'])
 })
 
 test('discarding a collection removes its comics from the disk', async () => {

@@ -412,6 +412,55 @@ test('a collection opens as the table, and each comic is filed where it sits', a
   expect(await screen.findByText(/2 added/i)).toBeInTheDocument()
 })
 
+const PACK = {
+  id: 7, label: 'Avengers complete', parts: 1, waiting: 0, blocked: 0,
+  files: ['Avengers 020 (2013).cbr', 'Avengers 999 (2013).cbr', 'Avengers Annual 001 (2014).cbr', 'Hulk 001.cbr'],
+}
+const servePack = () => serveCollection((u) => (u === '/api/collections/7' ? PACK : undefined))
+
+// A collection is already where an unmatched comic waits. Filing one bare would only move
+// it somewhere harder to match from, so the button files what matched and nothing else.
+test('from a collection, only what matched is filed, and the rest stays in it', async () => {
+  servePack()
+  fileMock.mockResolvedValue({ book: { id: 3 } as never, metadataApplied: true, remaining: 3 })
+  draw('/upload/bulk?collection=7')
+  await screen.findByText('Hulk 001.cbr')
+  await chooseVolume(/Avengers \(2013\)/)
+
+  expect(await screen.findByText(/3 stay in the collection/i)).toBeInTheDocument()
+  fireEvent.click(await screen.findByRole('button', { name: /file 1 comic$/i }))
+  await waitFor(() => expect(fileMock).toHaveBeenCalledTimes(1))
+  expect(fileMock.mock.calls[0]![1]).toEqual(expect.objectContaining({ file: 'Avengers 020 (2013).cbr', issueId: 1001 }))
+  expect(await screen.findByText(/3 are still in the collection/i)).toBeInTheDocument()
+})
+
+// Matching the rest later in the same visit. The comic filed first is gone from the
+// collection, and sending it again would fail at best.
+test('a second press files only what matched since, never a comic already filed', async () => {
+  servePack()
+  fileMock.mockResolvedValue({ book: { id: 3 } as never, metadataApplied: true, remaining: 3 })
+  draw('/upload/bulk?collection=7')
+  await screen.findByText('Hulk 001.cbr')
+  await chooseVolume(/Avengers \(2013\)/)
+  fireEvent.click(await screen.findByRole('button', { name: /file 1 comic$/i }))
+  await screen.findByText(/1 added/i)
+
+  await chooseVolume(/Avengers Annual \(2014\)/)
+  fireEvent.click(await screen.findByRole('button', { name: /file 1 comic$/i }))
+  await waitFor(() => expect(fileMock).toHaveBeenCalledTimes(2))
+  expect(fileMock.mock.calls[1]![1]).toEqual(expect.objectContaining({ file: 'Avengers Annual 001 (2014).cbr', issueId: 2001 }))
+  expect(await screen.findByText(/2 are still in the collection/i)).toBeInTheDocument()
+})
+
+// Off a disk nothing is lost by sending it: an unmatched file lands, and waits on the list.
+test('picked from disk, an unmatched file still uploads', async () => {
+  draw()
+  pick('Avengers 020 (2013).cbr', 'Hulk 001.cbr')
+  await chooseVolume(/Avengers \(2013\)/)
+  fireEvent.click(await screen.findByRole('button', { name: /upload 2 comics/i }))
+  await waitFor(() => expect(uploadMock).toHaveBeenCalledTimes(2))
+})
+
 test('what is left of a collection can be discarded', async () => {
   serveCollection((u, init) => (init?.method === 'DELETE' ? { discarded: true } : undefined))
   draw('/upload/bulk?collection=7')

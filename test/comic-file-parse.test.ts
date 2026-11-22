@@ -10,32 +10,63 @@ import {
 // tag and a group tag, none of which are part of the comic's identity.
 test('the real folder: tags stripped, padding dropped', () => {
   expect(parseComicFileName('Avengers 020 (2013) (Digital) (Zone-Empire).cbr'))
-    .toEqual({ series: 'Avengers', number: '20' })
+    .toEqual({ series: 'Avengers', number: '20', volumeMarker: null })
 })
 
 // Marvel's branding rode on the cover, and the scene name carries it. Comic Vine calls
 // this issue 24; keeping the suffix here is what lets the matcher try both.
 test('a dotted suffix survives the parse', () => {
   expect(parseComicFileName('Avengers 024.NOW (2014) (Digital) (Zone-Empire).cbr'))
-    .toEqual({ series: 'Avengers', number: '24.now' })
+    .toEqual({ series: 'Avengers', number: '24.now', volumeMarker: null })
 })
 
 // DC's Villains Month names the issue after its number. Reading the title as part of the
 // series left these four unclaimable by Batman (2011), which lists them as 23.1 to 23.4.
 test('an issue title after the number is not part of the series', () => {
   expect(parseComicFileName('Batman 023.1 - Featuring Joker (2013) (digital) (Minutemen-PhD).cbr'))
-    .toEqual({ series: 'Batman', number: '23.1' })
+    .toEqual({ series: 'Batman', number: '23.1', volumeMarker: null })
 })
 
 // The dash belongs to the series here, and the number that closes the name is the issue.
 test('a dashed series name still ends at its trailing number', () => {
   expect(parseComicFileName('Spider-Man 2099 - Dark Genesis 001 (2023).cbz'))
-    .toEqual({ series: 'Spider-Man 2099 - Dark Genesis', number: '1' })
+    .toEqual({ series: 'Spider-Man 2099 - Dark Genesis', number: '1', volumeMarker: null })
 })
 
 test('a collection has no trailing number', () => {
   expect(parseComicFileName('Avengers Omnibus.cbz'))
-    .toEqual({ series: 'Avengers Omnibus', number: null })
+    .toEqual({ series: 'Avengers Omnibus', number: null, volumeMarker: null })
+})
+
+// How a complete-run pack names its files. The "v1" says which Amazing Spider-Man, not
+// what the series is called, and left in the series no volume's name could ever agree.
+test('a volume marker before the number comes off the series', () => {
+  expect(parseComicFileName('Amazing Spider-Man v1 001.cbr'))
+    .toEqual({ series: 'Amazing Spider-Man', number: '1', volumeMarker: '1' })
+})
+
+test('a spelled-out volume marker comes off the same way', () => {
+  expect(parseComicFileName('Amazing Spider-Man Vol. 2 054 (2003) (Digital).cbr'))
+    .toEqual({ series: 'Amazing Spider-Man', number: '54', volumeMarker: '2' })
+})
+
+// With no issue number after it, the "v02" is which book of a collection this is - part
+// of its title, as it always was.
+test('a collection keeps its own volume in its title', () => {
+  expect(parseComicFileName('Avengers Omnibus v02.cbz'))
+    .toEqual({ series: 'Avengers Omnibus v02', number: null, volumeMarker: null })
+})
+
+// The same pack's annuals put the year after the number. The year closing the name was
+// read as issue 1964.
+test('a number after "#" is the issue, whatever trails it', () => {
+  expect(parseComicFileName('Amazing Spider-Man Annual #01 - 1964.cbr'))
+    .toEqual({ series: 'Amazing Spider-Man Annual', number: '1', volumeMarker: null })
+})
+
+test('a number after "#" is the issue when nothing trails it', () => {
+  expect(parseComicFileName('Batman #1 (2016).cbr'))
+    .toEqual({ series: 'Batman', number: '1', volumeMarker: null })
 })
 
 test('bracketed tags come off as well as parenthesised ones', () => {

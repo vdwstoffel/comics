@@ -15,6 +15,7 @@
  */
 
 import { parseComicFileName, normalizeIssueNumber, seriesKey, baseIssueNumber } from './comicFileParse'
+import type { ParsedComicName } from './comicFileParse'
 
 /** The library's archive formats. Case-insensitive: scene folders are not consistent. */
 const COMIC_EXT = /\.(cbz|cbr)$/i
@@ -25,9 +26,12 @@ const COMIC_EXT = /\.(cbz|cbr)$/i
  * could not be read, or a number two files both wanted. It sits in that volume's group
  * with a picker, which is the whole reason it is distinct from `unplaced`: the volume is
  * already known, so the fix is choosing from a short list rather than searching again.
+ *
+ * `filed` is a row a batch has already landed. It keeps its volume and issue, so no later
+ * search or picker can hand that issue to another file, and nothing sends it twice.
  */
 export type BulkRowState =
-  | 'matched' | 'owned-here' | 'owned-elsewhere' | 'needs-issue' | 'unplaced' | 'ignored'
+  | 'matched' | 'owned-here' | 'owned-elsewhere' | 'needs-issue' | 'unplaced' | 'ignored' | 'filed'
 
 /** One issue of a volume, reduced to what the matcher and the table read. */
 export interface BulkIssue {
@@ -111,6 +115,31 @@ function stateFor(issue: BulkIssue, volume: BulkVolume): { state: BulkRowState; 
 }
 
 /**
+ * Of the rows whose series agrees, those of the one volume marker this volume numbers best.
+ *
+ * "v1 054" and "v2 54" are two comics under one series name. A volume that took both would
+ * collide them on its #54, or - with the v1 missing - file the 1999 issue as the 1963 one,
+ * which is worse. So it takes the marker whose numbers it lists most of, and the rest wait
+ * for the volume they belong to. Files with no marker are a group like any other. Two
+ * groups it numbers equally well are no answer, and it takes neither.
+ */
+function oneMarker<T extends { parsed: ParsedComicName }>(candidates: T[], byNumber: Map<string, BulkIssue[]>): T[] {
+  const groups = new Map<string | null, T[]>()
+  for (const c of candidates) {
+    const group = groups.get(c.parsed.volumeMarker) ?? []
+    group.push(c)
+    groups.set(c.parsed.volumeMarker, group)
+  }
+  if (groups.size < 2) return candidates
+
+  const listed = (n: string) => byNumber.has(n) || byNumber.has(baseIssueNumber(n) ?? n)
+  const [best, next] = [...groups.values()]
+    .map((group) => ({ group, fit: group.filter(({ parsed }) => parsed.number !== null && listed(parsed.number)).length }))
+    .sort((a, b) => b.fit - a.fit)
+  return best!.fit > next!.fit ? best!.group : []
+}
+
+/**
  * Claim this volume's issues for whichever rows are still unplaced.
  *
  * Rows that already carry a volume come back untouched, so a later search can never steal
@@ -145,10 +174,10 @@ export function claimForVolume(rows: BulkRow[], volume: BulkVolume): BulkRow[] {
   //
   // A row that is genuinely MATCHED, or owned, is still untouchable - a later search can
   // never steal an answer already given.
-  const candidates = rows.filter((r) =>
+  const candidates = oneMarker(rows.filter((r) =>
     r.state !== 'ignored' && (r.volumeId === null || r.state === 'needs-issue'))
     .map((row) => ({ row, parsed: parseComicFileName(row.fileName) }))
-    .filter(({ parsed }) => seriesKey(parsed.series) === volumeKey)
+    .filter(({ parsed }) => seriesKey(parsed.series) === volumeKey), byNumber)
   const numbered = candidates.filter(({ parsed }) => parsed.number !== null)
 
   const claimed = new Map<string, BulkIssue>()
@@ -205,6 +234,16 @@ export function claimForVolume(rows: BulkRow[], volume: BulkVolume): BulkRow[] {
 export function availableIssues(rows: BulkRow[], volume: BulkVolume): BulkIssue[] {
   const taken = new Set(rows.map((r) => r.issue?.id).filter((id): id is number => id != null))
   return volume.issues.filter((i) => !taken.has(i.id))
+}
+
+/**
+ * Mark the rows a batch landed, so a second press cannot send them again.
+ *
+ * They stay in the table rather than leaving it: a row is how the picker knows its issue
+ * is taken, and a filed comic's issue offered again is a duplicate one click away.
+ */
+export function markFiled(rows: BulkRow[], keys: Set<string>): BulkRow[] {
+  return rows.map((row) => (keys.has(row.key) ? { ...row, state: 'filed' as const, replace: false } : row))
 }
 
 /** Pair one row with an issue by hand, as the picker does. */
