@@ -24,15 +24,15 @@ interface StoryGroupProps {
  * One story of a run: the paperback that collects it, and its covers. The name links out
  * to the book's page; the book's own cover sits beside it, as it would on a shelf.
  *
- * The book itself - its cover, name, progress and blurb - is always shown. A book you have
- * read all of keeps its issue covers out of the way, so the story you are in sits near the
- * top of a long run; "More" opens them with the rest of its blurb, in one press.
+ * The book itself - its cover, name, progress and blurb - is always shown. Its issue covers
+ * stay out of the way until "More", which opens them with the rest of its blurb in one
+ * press: a long run reads as its books first, and you open the one you want.
  */
 export default function StoryGroup({ section, children }: StoryGroupProps) {
   const [more, setMore] = useState(false)
   const long = (section.blurb?.length ?? 0) > LONG_BLURB
   const done = section.total > 0 && section.read === section.total
-  const folded = done && !more
+  const folded = !more
   const title = section.href == null
     ? section.title
     : <a href={section.href} target="_blank" rel="noreferrer">{section.title}</a>
@@ -62,7 +62,7 @@ export default function StoryGroup({ section, children }: StoryGroupProps) {
           {section.blurb && (
             <p className={`story-group__blurb${long && !more ? ' story-group__blurb--clamped' : ''}`}>{section.blurb}</p>
           )}
-          {(long || done) && (
+          {(long || section.total > 0) && (
             <button type="button" className="btn-ghost story-group__more" aria-expanded={more} onClick={() => setMore(!more)}>
               {more ? 'Less' : 'More'}
             </button>

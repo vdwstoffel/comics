@@ -74,6 +74,12 @@ afterEach(() => cleanup())
 
 const section = (name: string | RegExp) => screen.getByRole('region', { name })
 
+/** A book's issue covers wait behind More; open them to look at them. */
+function openBook(book: HTMLElement): HTMLElement {
+  fireEvent.click(within(book).getByRole('button', { name: 'More' }))
+  return book
+}
+
 test('the covers are grouped under the paperbacks, in run order, and what no story holds comes last', async () => {
   renderGrid()
   await screen.findByRole('region', { name: /Vol\. 1: Resolute/ })
@@ -86,19 +92,19 @@ test('the covers are grouped under the paperbacks, in run order, and what no sto
     .toHaveAttribute('href', 'https://www.penguinrandomhouse.com/books/1/')
   expect(within(vol1).getByText('Mar 2026')).toBeInTheDocument()
   expect(within(vol1).getByText('Amazing Spider-Man Vol. 1: Resolute, the blurb.')).toBeInTheDocument()
-  expect(within(section('Not in a collection yet')).getAllByText(/^#\d+$/).map((n) => n.textContent)).toEqual(['#6'])
+  expect(within(openBook(section('Not in a collection yet'))).getAllByText(/^#\d+$/).map((n) => n.textContent)).toEqual(['#6'])
 })
 
 test('an issue split between two books is in both, each saying which part', async () => {
   renderGrid()
-  const vol1 = await screen.findByRole('region', { name: /Vol\. 1: Resolute/ })
+  const vol1 = openBook(await screen.findByRole('region', { name: /Vol\. 1: Resolute/ }))
   expect(within(vol1).getByText('A story')).toBeInTheDocument()
-  expect(within(section(/Vol\. 2: Broken/)).getByText('B-E stories')).toBeInTheDocument()
+  expect(within(openBook(section(/Vol\. 2: Broken/))).getByText('B-E stories')).toBeInTheDocument()
 })
 
 test('a crossover\'s own book shows the other series\' issues at full size, in reading order', async () => {
   renderGrid()
-  const book = await screen.findByRole('region', { name: 'Amazing Spider-Man/Venom: Death Spiral' })
+  const book = openBook(await screen.findByRole('region', { name: 'Amazing Spider-Man/Venom: Death Spiral' }))
   const titles = within(book).getAllByText(/^(#23|Venom #25[56])$/).map((n) => n.textContent)
   expect(titles).toEqual(['#23', 'Venom #255', 'Venom #256'])
   // Nothing folded away: every issue the book prints is a tile of its own.
@@ -140,29 +146,30 @@ test('each book says how much of it you have read, and the one you are in says s
   expect(within(vol1).queryByText("You're here")).toBeNull()
 })
 
-test('a book you have read all of keeps its issues out of the way until More', async () => {
+test('every book keeps its issues out of the way until More, read or not', async () => {
+  renderGrid()
+  const vol1 = await screen.findByRole('region', { name: /Vol\. 1: Resolute/ })
+  expect(within(vol1).getByText('0 of 3 read')).toBeInTheDocument()
+  // The book is all there: its cover and its blurb.
+  expect(vol1.querySelector('img.story-group__cover')).not.toBeNull()
+  expect(within(vol1).getByText('Amazing Spider-Man Vol. 1: Resolute, the blurb.')).toBeInTheDocument()
+  // Only its issues are put away - and More, the one control, brings them out.
+  expect(within(vol1).queryAllByText('#2')).toHaveLength(0)
+  fireEvent.click(within(vol1).getByRole('button', { name: 'More' }))
+  expect((await within(vol1).findAllByText('#2')).length).toBeGreaterThan(0)
+  fireEvent.click(within(vol1).getByRole('button', { name: 'Less' }))
+  await waitFor(() => expect(within(vol1).queryAllByText('#2')).toHaveLength(0))
+})
+
+test('a book you have read all of is put away the same way', async () => {
   const read = BOOKS.map((b) => ({ ...b, readState: 'read' }))
   mockFetch([paperback(1, 'Amazing Spider-Man Vol. 1: Resolute', '2026-03-03', [[1, null], [2, null]])], { books: read })
   renderGrid()
   const vol1 = await screen.findByRole('region', { name: /Vol\. 1: Resolute/ })
   expect(within(vol1).getByText('All read')).toBeInTheDocument()
-  // The book is all there: its cover and its blurb.
-  expect(vol1.querySelector('img.story-group__cover')).not.toBeNull()
-  expect(within(vol1).getByText('Amazing Spider-Man Vol. 1: Resolute, the blurb.')).toBeInTheDocument()
-  // Only its issues are put away - and More, the one control, brings them out.
   expect(within(vol1).queryAllByText('#1')).toHaveLength(0)
   fireEvent.click(within(vol1).getByRole('button', { name: 'More' }))
   expect((await within(vol1).findAllByText('#1')).length).toBeGreaterThan(0)
-  fireEvent.click(within(vol1).getByRole('button', { name: 'Less' }))
-  await waitFor(() => expect(within(vol1).queryAllByText('#1')).toHaveLength(0))
-})
-
-test('a book you are still reading shows its issues, with no control to hide them', async () => {
-  renderGrid()
-  const vol1 = await screen.findByRole('region', { name: /Vol\. 1: Resolute/ })
-  expect(within(vol1).getAllByText('#2').length).toBeGreaterThan(0)
-  // Its blurb is short, so there is nothing for More to open.
-  expect(within(vol1).queryByRole('button', { name: 'More' })).toBeNull()
 })
 
 test('while the paperbacks are still being looked up, the plain grid says so', async () => {
