@@ -13,6 +13,7 @@ interface Row {
   deck: string | null
   thumb_url: string | null
   site_url: string | null
+  reprint: number
 }
 
 /**
@@ -38,8 +39,8 @@ export function cacheVolumeSearch(
   const clear = db.prepare('DELETE FROM cv_volume_match WHERE query = ?')
   const insert = db.prepare(
     `INSERT INTO cv_volume_match
-       (query, cv_volume_id, rank, name, start_year, publisher, issue_count, deck, thumb_url, site_url)
-     VALUES (?,?,?,?,?,?,?,?,?,?)`
+       (query, cv_volume_id, rank, name, start_year, publisher, issue_count, deck, thumb_url, site_url, reprint)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)`
   )
   const stamp = db.prepare(
     'INSERT INTO cv_volume_search (query, fetched_at) VALUES (?,?) ' +
@@ -57,6 +58,7 @@ export function cacheVolumeSearch(
       insert.run(
         q, v.id, i, v.name ?? null, v.startYear ?? null, v.publisher ?? null,
         v.issueCount ?? null, v.deck ?? null, v.thumbnail ?? null, v.siteUrl ?? null,
+        v.reprint ? 1 : 0,
       )
     }
     stamp.run(q, now)
@@ -92,7 +94,7 @@ export function getCachedVolumeSearch(
 
   const rows = db
     .prepare(
-      `SELECT cv_volume_id, name, start_year, publisher, issue_count, deck, thumb_url, site_url
+      `SELECT cv_volume_id, name, start_year, publisher, issue_count, deck, thumb_url, site_url, reprint
        FROM cv_volume_match WHERE query = ? ORDER BY rank`
     )
     .all(q) as Row[]
@@ -108,6 +110,7 @@ export function getCachedVolumeSearch(
       ...(r.deck == null ? {} : { deck: r.deck }),
       ...(r.thumb_url == null ? {} : { thumbnail: r.thumb_url }),
       ...(r.site_url == null ? {} : { siteUrl: r.site_url }),
+      ...(r.reprint ? { reprint: true } : {}),
     })),
   }
 }

@@ -836,9 +836,24 @@ test('searchVolumes asks only for the volume resource and the fields a row rende
   // before the publisher filter leaves one row and hides the runs worth finding.
   expect(params.get('limit')).toBe('50')
   expect(params.get('field_list')).toBe(
-    'id,name,start_year,publisher,count_of_issues,deck,image,site_detail_url'
+    'id,name,start_year,publisher,count_of_issues,deck,image,site_detail_url,first_issue,description'
   )
-  expect(params.get('field_list')).not.toContain('description')
+})
+
+test('searchVolumes marks a reprint and carries none of the prose it read that from', async () => {
+  const cv = createComicVine({
+    apiKey: 'k', now: () => 0,
+    fetchImpl: mockFetch([['/search/', { results: [
+      { id: 167667, name: 'Eddie Brock: Carnage', first_issue: { id: 1, name: 'Volume 1: Killing Me' }, description: '' },
+      { id: 120139, name: 'True Believers: Absolute Carnage: Carnage', description: '<p>Value priced reprint of Amazing Spider-Man #361.</p>' },
+      { id: 154836, name: 'Carnage', first_issue: { id: 2, name: null }, description: '<p>Ongoing series.</p><h4>Collected Editions</h4>' },
+    ] }]]),
+  })
+
+  const volumes = await cv.searchVolumes('carnage')
+
+  expect(volumes.map((v) => v.reprint)).toEqual([true, true, undefined])
+  for (const v of volumes) expect(Object.keys(v)).not.toContain('description')
 })
 
 test('a volume search result with no start year has no year rather than NaN', async () => {

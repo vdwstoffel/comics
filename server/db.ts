@@ -186,6 +186,7 @@ CREATE TABLE IF NOT EXISTS cv_volume_match (
   deck         TEXT,
   thumb_url    TEXT,
   site_url     TEXT,
+  reprint      INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (query, cv_volume_id)
 );
 
@@ -621,6 +622,17 @@ export function openDb(dbPath: string): Db {
   // next refresh; the download falls back to the volume's name meanwhile.
   if (!columnsOf(db, 'arc_issue').includes('volume_id')) {
     db.exec('ALTER TABLE arc_issue ADD COLUMN volume_id INTEGER')
+  }
+
+  // A volume search learned which of its answers are paperbacks and reprints. A search
+  // cached before then would read back as all runs, so the cache is emptied rather than
+  // left to age out: each series is asked again the next time it is looked at.
+  if (!columnsOf(db, 'cv_volume_match').includes('reprint')) {
+    db.transaction(() => {
+      db.exec('ALTER TABLE cv_volume_match ADD COLUMN reprint INTEGER NOT NULL DEFAULT 0')
+      db.exec('DELETE FROM cv_volume_match')
+      db.exec('DELETE FROM cv_volume_search')
+    })()
   }
 
   // Additive migration: comic_index gained year/number after first release

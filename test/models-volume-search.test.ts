@@ -1,4 +1,7 @@
 import { test, expect } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { openDb } from '../server/db.js'
 import {
   cacheVolumeSearch, getCachedVolumeSearch, VOLUME_SEARCH_CACHE_MAX_AGE_MS,
@@ -20,6 +23,37 @@ test('a cached volume search comes back with every field it went in with', () =>
 
   expect(getCachedVolumeSearch(db, 'the mighty thor')?.volumes).toEqual(MATCHES)
   db.close()
+})
+
+test('a reprint comes back marked, and a run comes back without the mark', () => {
+  const db = openDb(':memory:')
+  const volumes: CvVolumeMatch[] = [
+    { id: 167667, name: 'Eddie Brock: Carnage', startYear: 2025, reprint: true },
+    { id: 154836, name: 'Carnage', startYear: 2024 },
+  ]
+  cacheVolumeSearch(db, 'carnage', volumes)
+
+  expect(getCachedVolumeSearch(db, 'carnage')?.volumes).toEqual(volumes)
+  db.close()
+})
+
+// A search cached before reprints were marked would read back as all runs, and go on
+// offering paperbacks as runs for up to a day. Dropped instead, so it is asked again.
+test('a search cached before reprints were marked is forgotten on upgrade', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'comics-test-'))
+  const path = join(dir, 'test.db')
+  try {
+    const before = openDb(path)
+    cacheVolumeSearch(before, 'carnage', [{ id: 167667, name: 'Eddie Brock: Carnage' }])
+    before.exec('ALTER TABLE cv_volume_match DROP COLUMN reprint')
+    before.close()
+
+    const after = openDb(path)
+    expect(getCachedVolumeSearch(after, 'carnage', Infinity)).toBeUndefined()
+    after.close()
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('a search never made is absent rather than empty', () => {

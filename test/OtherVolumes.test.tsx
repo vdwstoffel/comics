@@ -215,3 +215,23 @@ test('the publisher filter and the owned filter both apply', () => {
   const years = screen.getAllByTestId('other-volume-year').map((el) => el.textContent)
   expect(years).toEqual(['1940'])
 })
+
+// Comic Vine files a paperback line as a volume of its own, its "issues" the books -
+// Eddie Brock: Carnage (2025) reads as a two-issue series and is two trades of the run.
+// Neither it nor a one-issue True Believers reprint is more of the series to go and find.
+const EDDIE_BROCK_TPB: CvVolumeMatch = {
+  id: 167667, name: 'Eddie Brock: Carnage', startYear: 2025, publisher: 'Marvel', issueCount: 2,
+  siteUrl: 'https://comicvine.gamespot.com/eddie-brock-carnage/4050-167667/', reprint: true,
+}
+
+test('a reprinted volume is not offered', () => {
+  renderWith([V2025, EDDIE_BROCK_TPB, V1963])
+  const years = screen.getAllByTestId('other-volume-year').map((el) => el.textContent)
+  expect(years).toEqual(['2025', '1963'])
+  expect(screen.queryByText('Eddie Brock: Carnage')).toBeNull()
+})
+
+test('says nothing at all when every volume left is a reprint', () => {
+  renderWith([EDDIE_BROCK_TPB])
+  expect(screen.queryByText(/other volumes/i)).not.toBeInTheDocument()
+})

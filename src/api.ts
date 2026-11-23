@@ -810,6 +810,8 @@ export interface CvVolumeMatch {
   deck?: string
   thumbnail?: string
   siteUrl?: string
+  /** A paperback, hardcover or reprint of earlier issues rather than a run. Absent on a run. */
+  reprint?: boolean
 }
 
 export interface CvVolumesResponse {

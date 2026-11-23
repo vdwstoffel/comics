@@ -1,6 +1,7 @@
 import { stripHtml, toBlocks } from './html.js'
 import type { Block } from './html.js'
 import { sortArcIssues } from './arcOrder.js'
+import { isReprintVolume } from './reprintVolume.js'
 
 const BASE = 'https://comicvine.gamespot.com/api'
 const UA = 'comix/0.1 (self-hosted personal comic library)'
@@ -21,10 +22,13 @@ const STORY_ARC_FIELDS = 'id,name,deck,publisher,image,site_detail_url,issues'
 const ARC_ISSUE_FIELDS = 'id,issue_number,cover_date,store_date,volume'
 const LISTED_ISSUE_FIELDS = 'id,issue_number,name,cover_date,store_date,volume,image,site_detail_url'
 const VOLUME_ISSUE_FIELDS = 'id,issue_number,name,cover_date,site_detail_url'
-// What a candidate row under a search heading shows, and nothing more. The volume's own
-// description is deliberately absent: a search returns ten of these, and the reading of a
-// series happens on Comic Vine rather than here.
-const VOLUME_SEARCH_FIELDS = 'id,name,start_year,publisher,count_of_issues,deck,image,site_detail_url'
+// What a candidate row under a search heading shows, plus the two things that say whether
+// the volume is a reprint: its first issue's name and its description. Those are read here
+// and dropped - only the yes or no goes on, because the reading of a series happens on
+// Comic Vine rather than here. The description roughly doubles the answer (Amazing
+// Spider-Man: 70KB to 177KB), which is one request, cached for a day.
+const VOLUME_SEARCH_FIELDS =
+  'id,name,start_year,publisher,count_of_issues,deck,image,site_detail_url,first_issue,description'
 /**
  * Enough candidates that the one you meant survives being filtered.
  *
@@ -74,6 +78,7 @@ interface CvResult {
   description?: string
   image?: CvImage
   volume?: { name?: string; id?: number }
+  first_issue?: { name?: string | null }
   publisher?: { name?: string }
   person_credits?: CvPerson[]
   character_credits?: CvNamedItem[]
@@ -241,6 +246,8 @@ export interface CvVolumeMatch {
   deck?: string
   thumbnail?: string
   siteUrl?: string
+  /** A paperback, hardcover or reprint rather than a run - see isReprintVolume. Absent on a run. */
+  reprint?: boolean
 }
 
 export interface CvVolume {
@@ -461,6 +468,7 @@ export function createComicVine({ apiKey, fetchImpl = fetch, now = () => Date.no
           // thumb_url is the 104x160 avatar, which is the size this row wants.
           thumbnail: r.image?.thumb_url || r.image?.small_url,
           siteUrl: r.site_detail_url,
+          reprint: isReprintVolume(r.first_issue?.name, r.description) || undefined,
         }]
       })
     },

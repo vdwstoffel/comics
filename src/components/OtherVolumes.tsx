@@ -37,7 +37,10 @@ function newestFirst(a: CvVolumeMatch, b: CvVolumeMatch): number {
  *
  * The candidates are offered rather than resolved: a library's name for a series and a
  * Comic Vine volume cannot be matched reliably, so nothing is dropped for looking like
- * a poor fit. The only ones dropped are the ones already on the page above.
+ * a poor fit. What is dropped is what is already on the page above, and what reprints
+ * comics rather than adding to them - Comic Vine files a paperback line as a volume of
+ * its own, so "Carnage" answers with Eddie Brock: Carnage (2025), two trades of the run,
+ * looking like a two-issue series.
  *
  * A row goes two ways: the name leads out to Comic Vine, and Find goes to the index
  * search for that volume. Nothing here writes to the library either way.
@@ -67,7 +70,7 @@ export default function OtherVolumes({ series, ownedVolumeIds, publisher }: {
   // cannot be shown to be the publisher you asked for, and the list is long enough
   // without rows that might not be.
   const volumes = (data?.volumes ?? [])
-    .filter((v) => !owned.has(v.id))
+    .filter((v) => !owned.has(v.id) && !v.reprint)
     .filter((v) => !publisher || v.publisher === publisher)
     .sort(newestFirst)
 
