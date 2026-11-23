@@ -280,6 +280,40 @@ export interface ApiVolumeIssues {
   unavailable?: boolean
 }
 
+/** One issue of the run as a paperback holds it. Mirrors server/routes/stories.ts. */
+export interface ApiStoryIssue {
+  id: number
+  /** "A story", "B-E stories", "material": set when the book holds only some of it. */
+  part: string | null
+}
+
+/** A paperback that collects issues of a run, as Penguin Random House - or, for one it no
+ *  longer lists, Comic Vine - has it. */
+export interface ApiStoryGroup {
+  /** 'prh:<work id>' or 'cv:<issue id>'. */
+  key: string
+  /** Its volume number in the run's line of paperbacks; null (or absent) for a one-off. */
+  vol?: number | null
+  title: string
+  /** `YYYY-MM-DD`; in the future for a book still to come out. */
+  onSale: string | null
+  blurb: string
+  /** The book's page on Penguin Random House, or on Comic Vine. */
+  url: string
+  coverUrl: string | null
+  /** The run's issues in it. */
+  issues: ApiStoryIssue[]
+  /** A crossover's own book, which prints other series too: all of it, in reading order. */
+  readingOrder?: ApiArcIssue[]
+}
+
+export interface ApiEditionStories {
+  /** A look for the run's paperbacks is under way; ask again for what it finds. */
+  checking: boolean
+  checkedAt: string | null
+  groups: ApiStoryGroup[]
+}
+
 export interface ApiEditionIssues {
   volumeId: number | null
   issues: ApiVolumeIssue[]
@@ -1051,6 +1085,10 @@ export const api = {
 
   getEditionIssues: (id: string | number, refresh = false) =>
     json<ApiEditionIssues>(`/api/editions/${id}/issues${refresh ? '?refresh=1' : ''}`),
+
+  /** The run's stories. `refresh` looks the paperbacks up again rather than in a week. */
+  getEditionStories: (id: string | number, refresh = false) =>
+    json<ApiEditionStories>(`/api/editions/${id}/stories${refresh ? '?refresh=1' : ''}`),
 
   /** Download the one scraped release that is this missing issue, into this edition. */
   downloadMissingIssue: (editionId: string | number, cvIssueId: number, indexId?: number) =>

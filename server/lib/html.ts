@@ -9,11 +9,16 @@ export type Block =
   | { kind: 'para'; text: string }
   | { kind: 'list'; items: string[] }
 
+// The typographic ones are what publishers' blurbs are written in: Penguin Random House
+// spells every apostrophe `&rsquo;` and every dash `&mdash;`.
 const NAMED_ENTITIES: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+  lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—', hellip: '…',
+  eacute: 'é', egrave: 'è', aacute: 'á', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ',
+  uuml: 'ü', ouml: 'ö', auml: 'ä', ccedil: 'ç', trade: '™', reg: '®', copy: '©', bull: '•',
 }
 
-function decodeEntities(s: string): string {
+export function decodeEntities(s: string): string {
   return s
     .replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d)))
     .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16)))

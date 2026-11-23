@@ -139,6 +139,36 @@ CREATE TABLE IF NOT EXISTS arc_order (
   PRIMARY KEY (arc_id, cv_issue_id)
 );
 
+-- A paperback that collects comics, from Penguin Random House or - for one it no longer
+-- lists - Comic Vine's record of it, kept so the weekly re-check of a run reads only the
+-- books it has not seen lately. The key says which: 'prh:<work id>' or 'cv:<issue id>'. The
+-- blurb is kept whole, collecting line and all: which issues a book holds is worked out
+-- from it on every page view, against the run as it is that day, so a preorder claiming
+-- issues not yet out joins its run when they come out.
+CREATE TABLE IF NOT EXISTS paperback (
+  key        TEXT PRIMARY KEY,
+  title      TEXT NOT NULL,
+  on_sale    TEXT,
+  format     TEXT,
+  about      TEXT NOT NULL,
+  isbn       TEXT,
+  url        TEXT NOT NULL,
+  cover_url  TEXT,
+  fetched_at TEXT NOT NULL
+);
+-- The books a lookup for a run found, by the run's Comic Vine volume - candidates, not
+-- answers: lib/storyGroups decides what each one holds. Rewritten whole by each lookup,
+-- and stamped in run_paperback_check, which is what says a run has been looked up at all.
+CREATE TABLE IF NOT EXISTS run_paperback (
+  volume_id     INTEGER NOT NULL,
+  paperback_key TEXT NOT NULL,
+  PRIMARY KEY (volume_id, paperback_key)
+);
+CREATE TABLE IF NOT EXISTS run_paperback_check (
+  volume_id  INTEGER PRIMARY KEY,
+  checked_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS cv_volume_search (
   query      TEXT PRIMARY KEY,
   fetched_at TEXT NOT NULL
@@ -441,12 +471,32 @@ function renameSeriesToEdition(db: Db): void {
   }
 }
 
+/**
+ * The first shape of the paperback tables held Penguin Random House books alone, by work id.
+ * They are a cache, so the old ones are dropped rather than converted, and every run's look
+ * forgotten with them: the next view of a run looks it up again, under the new keys.
+ *
+ * Must run before MIGRATION, whose CREATE TABLE IF NOT EXISTS would otherwise keep the old
+ * run_paperback beside nothing that reads it.
+ */
+function dropFirstPaperbackTables(db: Db): void {
+  const tables = new Set(
+    (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name: string }>)
+      .map((r) => r.name),
+  )
+  if (!tables.has('prh_book')) return
+  db.exec('DROP TABLE prh_book')
+  if (tables.has('run_paperback')) db.exec('DROP TABLE run_paperback')
+  if (tables.has('run_paperback_check')) db.exec('DELETE FROM run_paperback_check')
+}
+
 export function openDb(dbPath: string): Db {
   const db = new Database(dbPath)
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
 
   renameSeriesToEdition(db)
+  dropFirstPaperbackTables(db)
   db.exec(SCHEMA)
 
   // Additive migration: add new columns to book if missing

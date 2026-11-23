@@ -45,3 +45,27 @@ export function ownedIssueIds(db: Db): Map<number, number> {
     .all() as Array<{ id: number; comicvine_id: number }>
   return new Map(rows.map((r) => [r.comicvine_id, r.id]))
 }
+
+/**
+ * Comic Vine issue id -> the arcs it is known to be in. Two ways of knowing: an issue you
+ * own carries its arcs as tags, and an arc someone opened lists its issues - the only way
+ * to know an issue you do not own is part of one.
+ */
+export function arcIdsOfIssues(db: Db, cvIssueIds: number[]): Map<number, number[]> {
+  const found = new Map<number, Set<number>>()
+  const add = (issueId: number, arcId: number) => {
+    const arcs = found.get(issueId) ?? new Set<number>()
+    arcs.add(arcId)
+    found.set(issueId, arcs)
+  }
+  const wanted = new Set(cvIssueIds)
+  const tagged = db.prepare(`
+    SELECT b.comicvine_id AS issue_id, t.ext_id AS arc_id
+    FROM book_tag t JOIN book b ON b.id = t.book_id
+    WHERE t.kind = 'story_arc' AND t.ext_id IS NOT NULL AND b.comicvine_id IS NOT NULL
+  `).all() as Array<{ issue_id: number; arc_id: number }>
+  const listed = db.prepare('SELECT cv_issue_id AS issue_id, arc_id FROM arc_issue')
+    .all() as Array<{ issue_id: number; arc_id: number }>
+  for (const r of [...tagged, ...listed]) if (wanted.has(r.issue_id)) add(r.issue_id, r.arc_id)
+  return new Map([...found].map(([id, arcs]) => [id, [...arcs]]))
+}

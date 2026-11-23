@@ -271,8 +271,30 @@ export interface ComicVineOptions {
   now?: () => number
 }
 
+/** An issue found by name, with the volume `search` folds it into. */
+export interface CvNamedIssue {
+  id: number
+  name?: string
+  volumeId?: number
+  volumeName?: string
+}
+
+/** An issue with the prose that describes it - what says what a collected edition holds. */
+export interface CvIssueText {
+  id: number
+  number?: string
+  name?: string
+  coverDate?: string
+  storeDate?: string
+  description?: string
+  siteUrl?: string
+  coverUrl?: string
+}
+
 export interface ComicVineClient {
   search(query: string, type?: string): Promise<CvSearchResult[]>
+  searchIssueNames(query: string): Promise<CvNamedIssue[]>
+  listVolumeIssueTexts(volumeId: number | string): Promise<CvIssueText[]>
   searchVolumes(query: string): Promise<CvVolumeMatch[]>
   getIssue(id: number | string): Promise<CvIssue>
   getVolume(id: number | string): Promise<CvVolume>
@@ -386,6 +408,35 @@ export function createComicVine({ apiKey, fetchImpl = fetch, now = () => Date.no
         // Big enough to read as art in a grid; thumb_url is a 104x160 avatar.
         cover: r.image?.small_url || r.image?.thumb_url,
       }))
+    },
+    async searchIssueNames(query) {
+      const data = await get('/search/', {
+        query, resources: 'issue', limit: '20', field_list: 'id,name,volume',
+      })
+      const results = (Array.isArray(data.results) ? data.results : []) as CvResult[]
+      return results.flatMap((r) => (r.id == null ? [] : [{
+        id: r.id, name: r.name ?? undefined, volumeId: r.volume?.id, volumeName: r.volume?.name,
+      }]))
+    },
+    async listVolumeIssueTexts(volumeId) {
+      // One page: what this reads is a volume of collected editions, which runs to a dozen
+      // books, not a run of hundreds.
+      const data = await get('/issues/', {
+        filter: `volume:${volumeId}`,
+        field_list: 'id,issue_number,name,cover_date,store_date,description,site_detail_url,image',
+        limit: String(LIST_PAGE),
+      })
+      const results = (Array.isArray(data.results) ? data.results : []) as CvResult[]
+      return results.flatMap((r) => (r.id == null ? [] : [{
+        id: r.id,
+        number: r.issue_number,
+        name: r.name ?? undefined,
+        coverDate: r.cover_date,
+        storeDate: r.store_date,
+        description: r.description ?? undefined,
+        siteUrl: r.site_detail_url,
+        coverUrl: r.image?.small_url || r.image?.thumb_url,
+      }]))
     },
     async searchVolumes(query) {
       const data = await get('/search/', {

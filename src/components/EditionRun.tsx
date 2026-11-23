@@ -31,6 +31,8 @@ interface EditionRunProps {
   refreshing?: boolean
   stale?: boolean
   cvUrl?: string | null
+  /** The paperbacks each issue is collected in, by Comic Vine id. */
+  collectedIn?: Map<number, Array<{ title: string; href: string | null }>>
 }
 
 /**
@@ -44,7 +46,7 @@ interface EditionRunProps {
  */
 export default function EditionRun({
   editionId, editionName, entries, seriesName, soon, gettable, onGetAll, getAllPending,
-  onRefresh, refreshing, stale, cvUrl,
+  onRefresh, refreshing, stale, cvUrl, collectedIn,
 }: EditionRunProps) {
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -192,6 +194,19 @@ export default function EditionRun({
         />
 
         <div className="edition-run__identity" data-testid="issue-identity">
+          {/* Which story this issue is part of: the book that collects it, as the covers
+              view groups it. Two when an issue is split between books. */}
+          {current.issueId != null && (collectedIn?.get(current.issueId)?.length ?? 0) > 0 && (
+            <p className="edition-run__collected">
+              {'Collected in '}
+              {collectedIn!.get(current.issueId)!.map((book, n) => (
+                <span key={book.title}>
+                  {n > 0 && ' · '}
+                  {book.href ? <a href={book.href} target="_blank" rel="noreferrer">{book.title}</a> : book.title}
+                </span>
+              ))}
+            </p>
+          )}
           <IssueIdentity
             label={current.label}
             title={current.title}

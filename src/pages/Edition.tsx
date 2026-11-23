@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
-import type { ApiBook, ApiCollectsProposal, ApiRunPart } from '../api'
+import type { ApiBook, ApiCollectsProposal, ApiRunPart, ApiVolumeIssue } from '../api'
 import { useDownload } from '../lib/useDownload'
 import { useBackLink } from '../lib/backOrigin'
 import { statusFrom, STATUS_LABELS } from '../lib/readStatus'
@@ -21,6 +21,10 @@ import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
 import FollowButton from '../components/FollowButton'
 import EditionRun from '../components/EditionRun'
 import VolumeIssueTile from '../components/VolumeIssueTile'
+import StoryGroup from '../components/StoryGroup'
+import StoryIssueTile from '../components/StoryIssueTile'
+import { booksOfIssues, storySections } from '../lib/storySections'
+import type { StoryEntry, StorySection } from '../lib/storySections'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 
 export default function Edition() {
@@ -116,9 +120,26 @@ export default function Edition() {
     // drawn at all. Re-reading costs nothing — the server serves the issue list from
     // SQLite for a day, so a refetch never reaches Comic Vine.
   })
+  // The paperbacks that collect the run, which lay the covers grid out as its stories. The
+  // server looks them up behind the page, so while `checking` says it is still looking
+  // this asks again. Refresh looks them up again too, with the run.
+  const forceStories = useRef(false)
+  const { data: stories, refetch: refetchStories } = useQuery({
+    queryKey: ['edition-stories', id],
+    queryFn: () => {
+      const force = forceStories.current
+      forceStories.current = false
+      return api.getEditionStories(id!, force)
+    },
+    enabled: status === null,
+    refetchInterval: (q) => (q.state.data?.checking ? 3000 : false),
+  })
+
   const refreshRun = () => {
     forceRefresh.current = true
     void refetchVolume()
+    forceStories.current = true
+    void refetchStories()
   }
 
   // Marvel's calendar, shared with the Upcoming tab under one query key. Nothing is done
@@ -317,6 +338,54 @@ export default function Edition() {
   // and the grid of what survived the filter is the only honest view.
   const canCarousel = status === null && entries.length > 0
   const editionBooks = (status ? unfiltered?.books : data.books) ?? []
+  // The covers grid as the run's stories, when there are any to lay it out by. Defensive
+  // for the same reason as the run: a response of the wrong shape is no stories at all.
+  const isRead = (issue: ApiVolumeIssue) => issue.bookId != null && bookById.get(issue.bookId)?.readState === 'read'
+  const sections = showRun && Array.isArray(stories?.groups) ? storySections(runIssues, stories.groups, isRead) : []
+  const seriesName = data.edition.seriesName?.trim() || data.edition.cvName || data.edition.name
+
+  const extraTiles = runExtras.map((extra) => {
+    const b = bookById.get(extra.bookId)
+    return (
+      <CoverTile
+        key={extra.bookId}
+        to={`/edition/${id}?view=carousel&issue=book-${extra.bookId}`}
+        img={`/api/books/${extra.bookId}/thumbnail`}
+        title={tileLabel(b, extra.number, extra.title)}
+        subtitle={extra.number ? `#${extra.number}` : ''}
+        readState={b?.readState}
+        percent={b?.percent}
+      />
+    )
+  })
+
+  const storyEntry = (section: StorySection, entry: StoryEntry) => {
+    // Another series' issue a crossover's own book prints with the run's - full size, as
+    // the book has it, getting it as the arc page does.
+    if (entry.kind === 'other') {
+      return (
+        <StoryIssueTile
+          key={`${section.key}-${entry.issue.id}`}
+          issue={entry.issue}
+          get={() => api.downloadArcIssue(entry.issue.id)}
+          download={(indexId) => api.downloadArcIssue(entry.issue.id, indexId)}
+        />
+      )
+    }
+    const { issue, part } = entry
+    return (
+      <div key={issue.id} className="story-issue">
+        <VolumeIssueTile
+          issue={issue}
+          book={bookById.get(issue.bookId ?? -1)}
+          editionId={id!}
+          editionName={data.edition.name}
+          seriesName={seriesName}
+        />
+        {part && <p className="story-issue__notes">{part === 'material' ? 'In part' : part}</p>}
+      </div>
+    )
+  }
   const allRead = editionBooks.length > 0 && editionBooks.every((b) => b.readState === 'read')
   const showCarousel = canCarousel && !showingCovers
 
@@ -539,6 +608,7 @@ export default function Edition() {
           editionId={id!}
           editionName={data.edition.name}
           entries={entries}
+          collectedIn={booksOfIssues(sections)}
           seriesName={data.edition.seriesName?.trim() || data.edition.cvName || data.edition.name}
           soon={soon}
           gettable={gettable.length}
@@ -549,7 +619,23 @@ export default function Edition() {
           stale={volume?.stale}
           cvUrl={cvUrl}
         />
+      ) : sections.length > 0 ? (
+        <div className="story-groups">
+          {sections.map((section) => (
+            <StoryGroup key={section.key} section={section}>
+              {section.entries.map((entry) => storyEntry(section, entry))}
+            </StoryGroup>
+          ))}
+          {/* Your comics Comic Vine does not list are in no story, and in no "not yet" either. */}
+          {extraTiles.length > 0 && <div className="tile-grid">{extraTiles}</div>}
+        </div>
       ) : (
+      <>
+      {/* The first look at a run's paperbacks takes a minute, and until it answers the grid
+          is plain - which, unexplained, reads as "there are none". */}
+      {stories?.checking && showRun && (
+        <p className="story-groups__checking">Looking up the paperbacks that collect this run…</p>
+      )}
       <div className="tile-grid">
         {showRun
           ? (
@@ -561,23 +647,10 @@ export default function Edition() {
                   book={bookById.get(issue.bookId ?? -1)}
                   editionId={id!}
                   editionName={data.edition.name}
-                  seriesName={data.edition.seriesName?.trim() || data.edition.cvName || data.edition.name}
+                  seriesName={seriesName}
                 />
               ))}
-              {runExtras.map((extra) => {
-                const b = bookById.get(extra.bookId)
-                return (
-                  <CoverTile
-                    key={extra.bookId}
-                    to={`/edition/${id}?view=carousel&issue=book-${extra.bookId}`}
-                    img={`/api/books/${extra.bookId}/thumbnail`}
-                    title={tileLabel(b, extra.number, extra.title)}
-                    subtitle={extra.number ? `#${extra.number}` : ''}
-                    readState={b?.readState}
-                    percent={b?.percent}
-                  />
-                )
-              })}
+              {extraTiles}
             </>
           )
           : data.books.map((b) => (
@@ -592,6 +665,7 @@ export default function Edition() {
             />
           ))}
       </div>
+      </>
       )}
 
     </div>
