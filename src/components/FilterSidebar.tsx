@@ -12,16 +12,20 @@ interface FilterSidebarProps {
   items: FilterItem[]
   active: string | null
   onSelect?: (key: string | null) => void
-  /** Set to make the "All" entry navigate instead of clearing a filter. */
-  allHref?: string
+  /** One entry is always chosen, so a click on it keeps it rather than clearing the filter. */
+  required?: boolean
 }
 
 /**
- * A titled rail of choices. Publishers and Status filter the grid in place; Story Arcs
- * navigates instead, so an entry renders as a link when it is given an href.
+ * A titled rail of choices. Universes and Status filter the grid in place; an entry given
+ * an href navigates instead.
+ *
+ * There is no All row: nothing selected is already "all", so the selected row is the
+ * switch back to it - a second click clears the filter. Unless the rail is `required`,
+ * where there is no "all" to go back to.
  */
-export default function FilterSidebar({ title, items, active, onSelect, allHref }: FilterSidebarProps) {
-  const className = (key: string | null) =>
+export default function FilterSidebar({ title, items, active, onSelect, required = false }: FilterSidebarProps) {
+  const className = (key: string) =>
     `filter-sidebar__item${active === key ? ' filter-sidebar__item--active' : ''}`
 
   const body = (item: FilterItem) => <span className="filter-sidebar__label">{item.label}</span>
@@ -30,23 +34,18 @@ export default function FilterSidebar({ title, items, active, onSelect, allHref 
     <aside className="filter-sidebar" aria-label={title}>
       <div className="filter-sidebar__title">{title}</div>
       <ul className="filter-sidebar__list">
-        <li>
-          {allHref ? (
-            <Link to={allHref} className={className(null)}>
-              <span className="filter-sidebar__label">All</span>
-            </Link>
-          ) : (
-            <button className={className(null)} onClick={() => onSelect?.(null)}>
-              <span className="filter-sidebar__label">All</span>
-            </button>
-          )}
-        </li>
         {items.map((item) => (
           <li key={item.key}>
             {item.href ? (
               <Link to={item.href} className={className(item.key)}>{body(item)}</Link>
             ) : (
-              <button className={className(item.key)} onClick={() => onSelect?.(item.key)}>{body(item)}</button>
+              <button
+                className={className(item.key)}
+                aria-pressed={active === item.key}
+                onClick={() => onSelect?.(active === item.key && !required ? null : item.key)}
+              >
+                {body(item)}
+              </button>
             )}
           </li>
         ))}

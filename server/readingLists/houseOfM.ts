@@ -6,7 +6,7 @@ export const houseOfM: ReadingList = {
   id: 5,
   slug: 'house-of-m',
   name: 'House of M',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2005',
   description: "Wanda Maximoff's power to rewrite reality is out of control, and Earth's heroes meet to decide what to do with her. Then the world changes. Mutants rule, Magneto's family sits on the throne, and every hero has the life they always wanted - except one, who remembers how it really was.",
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/1/11002/255741-11292-120015-1-excalibur.JPG',

@@ -79,11 +79,11 @@ export default function Following() {
   useDocumentTitle('Following')
   const queryClient = useQueryClient()
   const follows = useQuery({ queryKey: ['follows'], queryFn: api.getFollows })
-  // The same shelf query the library makes, so the two pages share a cache entry and
-  // drawing a followed run costs nothing the library had not already paid for.
+  // Every unread comic, whatever its universe: a followed run is drawn here wherever it
+  // is shelved.
   const books = useQuery({
     queryKey: ['library-books', null, 'unread'],
-    queryFn: () => api.getLibraryBooks({ readState: 'unread', publisher: null }),
+    queryFn: () => api.getLibraryBooks({ readState: 'unread', universe: null }),
   })
 
   // Shares a query key with the Upcoming tab and with every volume's Coming soon list, so

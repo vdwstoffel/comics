@@ -7,8 +7,12 @@ import App from '../src/App'
 import ComicVineSection from '../src/pages/settings/ComicVineSection'
 import DownloadsSection from '../src/pages/settings/DownloadsSection'
 import ReadingSection from '../src/pages/settings/ReadingSection'
+import HomeSection from '../src/pages/settings/HomeSection'
 
-const SETTINGS = { downloadConcurrency: 1, comicVineApiKey: 'stored-key', hidePageBar: false }
+const SETTINGS = {
+  downloadConcurrency: 1, comicVineApiKey: 'stored-key', hidePageBar: false,
+  defaultUniverse: null, starWarsTitles: ['Star Wars', 'Vader'],
+}
 /* The sidebar tests draw the whole app, which brings the download bar with it; nothing
    here is about downloads, so it is served empty. */
 const NO_DOWNLOADS = { active: [], queue: [], history: [] }
@@ -60,7 +64,7 @@ test('the sidebar lists the sections', async () => {
   renderAt('/settings')
   await waitFor(() => expect(sidebar()).toBeInTheDocument())
   expect(within(sidebar()).getAllByRole('link').map((a) => a.textContent))
-    .toEqual(['Comic Vine', 'Downloads', 'Reading'])
+    .toEqual(['Comic Vine', 'Downloads', 'Reading', 'Home'])
 })
 
 // /settings is the link in the header, so it has to land somewhere rather than on a
@@ -342,4 +346,70 @@ test('clearing the box saves the bar back', async () => {
   fireEvent.click(screen.getByLabelText(/hide the page bar/i))
   await waitFor(() => expect(posted).toContain('PATCH /api/settings'))
   expect(JSON.parse(bodies[0])).toEqual({ hidePageBar: false })
+})
+
+// --- Home --------------------------------------------------------------------------------
+
+function homeFetch(defaultUniverse: string | null) {
+  // Kept like the server keeps it, so the refetch after a save reads the saved value.
+  let stored = defaultUniverse
+  globalThis.fetch = vi.fn(async (url: string, init?: { method?: string; body?: string }) => {
+    if (init?.method) { posted.push(`${init.method} ${url}`); bodies.push(String(init.body)) }
+    if (init?.method === 'PATCH') {
+      const patch = JSON.parse(String(init.body))
+      if ('defaultUniverse' in patch) stored = patch.defaultUniverse
+      return { ok: true, json: async () => ({ ...SETTINGS, ...patch, defaultUniverse: stored }) }
+    }
+    if (String(url).includes('/api/universes')) {
+      return { ok: true, json: async () => ({ universes: [
+        { name: 'DC Comics', count: 17 }, { name: 'Marvel', count: 54 }, { name: 'Star Wars', count: 3 },
+      ] }) }
+    }
+    return { ok: true, json: async () => ({ ...SETTINGS, defaultUniverse: stored }) }
+  }) as unknown as typeof fetch
+}
+
+// Not a blank box before a choice: it names what the library will actually open on.
+test('the default universe shows the biggest until one is chosen', async () => {
+  homeFetch(null)
+  draw(<HomeSection />)
+  const select = await screen.findByLabelText(/default universe/i)
+  await waitFor(() => expect(select).toHaveValue('Marvel'))
+  expect(within(select).getAllByRole('option').map((o) => o.textContent))
+    .toEqual(['DC Comics', 'Marvel', 'Star Wars'])
+})
+
+test('choosing a default universe saves it', async () => {
+  homeFetch('Marvel')
+  draw(<HomeSection />)
+  const select = await screen.findByLabelText(/default universe/i)
+  await waitFor(() => expect(select).toHaveValue('Marvel'))
+  fireEvent.change(select, { target: { value: 'Star Wars' } })
+  await waitFor(() => expect(posted).toContain('PATCH /api/settings'))
+  expect(JSON.parse(bodies[bodies.length - 1])).toEqual({ defaultUniverse: 'Star Wars' })
+  await waitFor(() => expect(select).toHaveValue('Star Wars'))
+})
+
+test('the Star Wars list shows one title per line, and Save sends the edited lines', async () => {
+  homeFetch(null)
+  draw(<HomeSection />)
+  const box = await screen.findByLabelText(/star wars titles/i)
+  await waitFor(() => expect(box).toHaveValue('Star Wars\nVader'))
+  // Nothing typed, nothing to save.
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+
+  fireEvent.change(box, { target: { value: 'Star Wars\nVader\nBad Batch' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(posted).toContain('PATCH /api/settings'))
+  expect(JSON.parse(bodies[bodies.length - 1])).toEqual({ starWarsTitles: ['Star Wars', 'Vader', 'Bad Batch'] })
+})
+
+test('restoring the built-in list sends null', async () => {
+  homeFetch(null)
+  draw(<HomeSection />)
+  const box = await screen.findByLabelText(/star wars titles/i)
+  await waitFor(() => expect(box).toHaveValue('Star Wars\nVader'))
+  fireEvent.click(screen.getByRole('button', { name: /restore the built-in list/i }))
+  await waitFor(() => expect(posted).toContain('PATCH /api/settings'))
+  expect(JSON.parse(bodies[bodies.length - 1])).toEqual({ starWarsTitles: null })
 })

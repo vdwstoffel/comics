@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
@@ -9,6 +8,7 @@ import LibraryRail from '../components/LibraryRail'
 import { tileLabel } from '../lib/tileLabel'
 import { groupByVolume, groupByArc } from '../lib/volumeGroups'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { useHomeUniverse } from '../lib/useHomeUniverse'
 import VolumeGroupTile from '../components/VolumeGroupTile'
 import ArcGroupTile from '../components/ArcGroupTile'
 
@@ -21,11 +21,15 @@ const NOTHING: Record<FilterState, string> = {
 export default function Library() {
   // The shelf is where the app starts, so it is the app's own name and nothing else.
   useDocumentTitle()
-  const [selectedPublisher, setSelectedPublisher] = useState<string | null>(null)
   // The status lives in the url so it survives a refresh and can be carried into
   // every link, which is what keeps the filter applied as you drill down.
   const [searchParams, setSearchParams] = useSearchParams()
   const selectedStatus = statusFrom(searchParams)
+  // So does the universe, so Back from a run lands on the universe you left. Without one
+  // in the url the shelf opens on the home universe: it always shows one, never all.
+  const home = useHomeUniverse()
+  const selectedUniverse = searchParams.get('universe') ?? home.universe
+  const ready = searchParams.has('universe') || home.ready
   // For the same reason: a shelf you gathered into arcs should still be gathered into arcs
   // after a refresh, and should be what a link to it shows.
   const byArc = searchParams.get('group') === 'arcs'
@@ -36,14 +40,14 @@ export default function Library() {
   const showingBooks = selectedStatus !== null
 
   const series = useQuery({
-    queryKey: ['series', selectedPublisher, selectedStatus],
-    queryFn: () => api.getSeries({ publisher: selectedPublisher ?? undefined }),
-    enabled: !showingBooks,
+    queryKey: ['series', selectedUniverse, selectedStatus],
+    queryFn: () => api.getSeries({ universe: selectedUniverse ?? undefined }),
+    enabled: ready && !showingBooks,
   })
   const books = useQuery({
-    queryKey: ['library-books', selectedPublisher, selectedStatus],
-    queryFn: () => api.getLibraryBooks({ readState: selectedStatus!, publisher: selectedPublisher }),
-    enabled: showingBooks,
+    queryKey: ['library-books', selectedUniverse, selectedStatus],
+    queryFn: () => api.getLibraryBooks({ readState: selectedStatus!, universe: selectedUniverse }),
+    enabled: ready && showingBooks,
   })
 
   const { isLoading, error } = showingBooks ? books : series
@@ -55,25 +59,44 @@ export default function Library() {
   const { arcs, rest } = byArc ? groupByArc(unread) : { arcs: [], rest: unread }
   const volumes = groupByVolume(rest)
 
-  // The two rails are alternatives, not layers: choosing one clears the other.
-  const choosePublisher = (key: string | null) => {
-    setSelectedPublisher(key)
-    setSearchParams({})
+  // The two rails are layers: Unread narrows the universe you are in, and changing either
+  // leaves the other where it was. Each writes through the functional form so the other
+  // rail's param survives.
+  const chooseUniverse = (key: string | null) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (key) next.set('universe', key)
+      else next.delete('universe')
+      return next
+    })
   }
   const chooseStatus = (key: string | null) => {
-    setSearchParams(key ? { status: key } : {})
-    setSelectedPublisher(null)
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      // Grouping is a way of reading the unread shelf, so it leaves with it.
+      next.delete('group')
+      if (key) next.set('status', key)
+      else next.delete('status')
+      return next
+    })
   }
   const chooseGrouping = (grouped: boolean) => {
-    setSearchParams(grouped ? { status: 'unread', group: 'arcs' } : { status: 'unread' })
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.set('status', 'unread')
+      if (grouped) next.set('group', 'arcs')
+      else next.delete('group')
+      return next
+    })
   }
 
   return (
     <>
       <LibraryRail
-        activePublisher={selectedPublisher}
+        activeUniverse={selectedUniverse}
         activeStatus={selectedStatus}
-        onPublisher={choosePublisher}
+        universeRequired
+        onUniverse={chooseUniverse}
         onStatus={chooseStatus}
       />
       <main className="library-content">

@@ -269,7 +269,7 @@ test('the box follows the url when you go back to an earlier search', async () =
 })
 
 test('a new search does not keep the filters of the last one', async () => {
-  renderAt('/library/search?q=venom&status=unread&publisher=marvel')
+  renderAt('/library/search?q=venom&status=unread&universe=marvel')
   fireEvent.change(await searchBox(), { target: { value: 'knull' } })
   fireEvent.submit(screen.getByRole('search'))
   expect(where()).toBe('/library/search?q=knull')

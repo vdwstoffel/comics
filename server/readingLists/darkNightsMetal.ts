@@ -6,7 +6,7 @@ export const darkNightsMetal: ReadingList = {
   id: 24,
   slug: 'dark-nights-metal',
   name: 'Dark Nights: Metal',
-  publisher: 'DC Comics',
+  universe: 'DC Comics',
   years: '2017–2018',
   description: 'Beneath the DC universe lies a Dark Multiverse of nightmare worlds, and Batman has just opened the door to it. Out of it come seven evil Batmen, each from a world where Bruce Wayne went wrong, led by the one who laughs.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/6/67663/5897069-01.jpg',

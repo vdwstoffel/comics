@@ -1,3 +1,4 @@
+import { DEFAULT_STAR_WARS_TITLES, applyStarWarsTitles, cleanTitles } from '../lib/universe.js'
 import type { Db } from '../types.js'
 
 /**
@@ -80,4 +81,46 @@ export function getHidePageBar(db: Db): boolean {
 
 export function setHidePageBar(db: Db, hide: boolean): void {
   setSetting(db, HIDE_PAGE_BAR_KEY, hide ? '1' : '0')
+}
+
+const DEFAULT_UNIVERSE_KEY = 'default_universe'
+
+/**
+ * The universe the library opens on. Null until one is chosen - the library then opens on
+ * the universe with the most runs, so this is a preference, never a requirement.
+ */
+export function getDefaultUniverse(db: Db): string | null {
+  return getSetting(db, DEFAULT_UNIVERSE_KEY) || null
+}
+
+/** An empty string clears it, back to "the one with the most runs". */
+export function setDefaultUniverse(db: Db, universe: string): void {
+  setSetting(db, DEFAULT_UNIVERSE_KEY, universe.trim())
+}
+
+const STAR_WARS_TITLES_KEY = 'star_wars_titles'
+
+/**
+ * The words and phrases that shelve a run under Star Wars. The built-in list until it is
+ * edited; a stored value that is not a list of strings reads as the built-in one too, so
+ * a damaged row cannot take every Star Wars run off its shelf.
+ */
+export function getStarWarsTitles(db: Db): string[] {
+  const stored = getSetting(db, STAR_WARS_TITLES_KEY)
+  if (stored) {
+    try {
+      const parsed: unknown = JSON.parse(stored)
+      if (Array.isArray(parsed) && parsed.every((t) => typeof t === 'string')) return parsed
+    } catch { /* falls through to the built-in list */ }
+  }
+  return DEFAULT_STAR_WARS_TITLES
+}
+
+/** Null forgets the edit and puts the built-in list back. Takes effect at once. */
+export function setStarWarsTitles(db: Db, titles: string[] | null): string[] {
+  if (titles === null) db.prepare('DELETE FROM setting WHERE key = ?').run(STAR_WARS_TITLES_KEY)
+  else setSetting(db, STAR_WARS_TITLES_KEY, JSON.stringify(cleanTitles(titles)))
+  const inForce = getStarWarsTitles(db)
+  applyStarWarsTitles(inForce)
+  return inForce
 }

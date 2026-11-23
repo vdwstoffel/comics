@@ -6,10 +6,12 @@ import { STATUS_LABELS } from '../lib/readStatus'
 import FilterSidebar from './FilterSidebar'
 
 interface LibraryRailProps {
-  activePublisher?: string | null
+  activeUniverse?: string | null
   activeStatus?: FilterState | null
   /** Omitted on pages that are not the library — the rail navigates home instead. */
-  onPublisher?: (key: string | null) => void
+  onUniverse?: (key: string | null) => void
+  /** One universe is always chosen: clicking the chosen one keeps it rather than clearing. */
+  universeRequired?: boolean
   onStatus?: (key: string | null) => void
   /** Offer Read beside Unread. Off everywhere but search: the shelf is about what is left
    *  to read, while a search is unfiltered and so returns finished comics as well. */
@@ -20,30 +22,29 @@ interface LibraryRailProps {
  * The three rails beside the library. Lives outside the library page so the arc views can
  * render it too, which is what keeps the sidebar in place while you browse an arc.
  *
- * Publishers and Status filter in place when the library owns them; from an arc page they
- * navigate home instead. Status survives that trip because it lives in the url — the
- * publisher does not, so it falls back to unfiltered.
+ * Universes and Status filter in place when the library owns them; from an arc page they
+ * navigate home instead, carrying the one you clicked in the url.
  */
 export default function LibraryRail({
-  activePublisher = null, activeStatus = null, onPublisher, onStatus, includeRead = false,
+  activeUniverse = null, activeStatus = null, onUniverse, onStatus, includeRead = false, universeRequired = false,
 }: LibraryRailProps) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const onArcs = pathname.startsWith('/arcs')
   const onFollowing = pathname.startsWith('/following')
   const onLists = pathname.startsWith('/lists')
-  const { data: publishersData } = useQuery({ queryKey: ['publishers'], queryFn: api.getPublishers })
+  const { data: universesData } = useQuery({ queryKey: ['universes'], queryFn: api.getUniverses })
   const { data: allEditionsData } = useQuery({ queryKey: ['editions', null], queryFn: () => api.getEditions() })
   const { data: readStateData } = useQuery({ queryKey: ['read-states'], queryFn: api.getReadStates })
   const { data: arcsData } = useQuery({ queryKey: ['arcs'], queryFn: api.getArcs })
   const { data: followsData } = useQuery({ queryKey: ['follows'], queryFn: api.getFollows })
   const { data: listsData } = useQuery({ queryKey: ['reading-lists'], queryFn: api.getReadingLists })
 
-  const publishers = publishersData?.publishers ?? []
-  const items: { key: string; label: string }[] = publishers.map((p) => ({ key: p.name, label: p.name }))
+  const universes = universesData?.universes ?? []
+  const items: { key: string; label: string }[] = universes.map((p) => ({ key: p.name, label: p.name }))
 
-  // Editions with no publisher of their own still need a way to be found.
-  const unknownCount = (allEditionsData?.editions.length ?? 0) - publishers.reduce((sum, p) => sum + p.count, 0)
+  // Runs with no universe of their own still need a way to be found.
+  const unknownCount = (allEditionsData?.editions.length ?? 0) - universes.reduce((sum, p) => sum + p.count, 0)
   if (unknownCount > 0) items.push({ key: '__unknown__', label: 'Unknown' })
 
   const arcs = arcsData?.arcs ?? []
@@ -53,10 +54,11 @@ export default function LibraryRail({
   return (
     <nav className="library-rail">
       <FilterSidebar
-        title="Publishers"
+        title="Universes"
         items={items}
-        active={activePublisher}
-        onSelect={onPublisher ?? (() => navigate('/'))}
+        active={activeUniverse}
+        required={universeRequired}
+        onSelect={onUniverse ?? ((key) => navigate(key ? `/?universe=${encodeURIComponent(key)}` : '/'))}
       />
       <FilterSidebar
         title="Status"
@@ -70,7 +72,7 @@ export default function LibraryRail({
         active={activeStatus}
         onSelect={onStatus ?? ((key) => navigate(key ? `/?status=${key}` : '/'))}
       />
-      {/* Doors, not filters: Publishers and Status narrow the shelf you are looking at,
+      {/* Doors, not filters: Universes and Status narrow the shelf you are looking at,
           while these two lead to shelves of their own. They share a heading because the
           rail has exactly one visual language - a titled group of tight rows - and two
           lone untitled links floating under Status read as neither a group nor a filter.

@@ -43,6 +43,12 @@ export interface Edition {
   collectsProposal: string | null
   /** A limited series rather than a run of its series. Derived, correctable by hand. */
   limited: boolean
+  /** The universe this run is shelved in: the hand pick, else the rule's answer. */
+  universe: string | null
+  /** The hand pick alone. Null means the rule in lib/universe.ts decides. */
+  universePick: string | null
+  /** What the rule says, pick or no pick - so a pick can be shown against it, and undone. */
+  universeAuto: string | null
   /** Other Comic Vine volumes holding issues of this run - Mortal Thor's #7-13 inside
    *  Thor (2025). Confirmed by hand; their issues are drawn, matched and followed as
    *  this run's own. */

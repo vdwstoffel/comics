@@ -3,6 +3,8 @@ import {
   getDownloadConcurrency, setDownloadConcurrency,
   getComicVineKey, setComicVineKey,
   getHidePageBar, setHidePageBar,
+  getDefaultUniverse, setDefaultUniverse,
+  getStarWarsTitles, setStarWarsTitles,
 } from '../models/settings.js'
 import type { App } from '../types.js'
 
@@ -10,6 +12,8 @@ interface PatchBody {
   downloadConcurrency?: unknown
   comicVineApiKey?: unknown
   hidePageBar?: unknown
+  defaultUniverse?: unknown
+  starWarsTitles?: unknown
 }
 
 export default async function settingsRoutes(app: App) {
@@ -17,6 +21,8 @@ export default async function settingsRoutes(app: App) {
     downloadConcurrency: getDownloadConcurrency(app.db),
     comicVineApiKey: getComicVineKey(app.db),
     hidePageBar: getHidePageBar(app.db),
+    defaultUniverse: getDefaultUniverse(app.db),
+    starWarsTitles: getStarWarsTitles(app.db),
   })
 
   app.get('/api/settings', async () => view())
@@ -31,11 +37,13 @@ export default async function settingsRoutes(app: App) {
     const hasConcurrency = isObject && 'downloadConcurrency' in body
     const hasKey = isObject && 'comicVineApiKey' in body
     const hasHidePageBar = isObject && 'hidePageBar' in body
+    const hasDefaultUniverse = isObject && 'defaultUniverse' in body
+    const hasStarWarsTitles = isObject && 'starWarsTitles' in body
 
     // An absent field is left alone, so one control can save without knowing about the
     // others. A body naming none of them is still refused: a misspelled field would
     // otherwise return 200 having done nothing.
-    if (!hasConcurrency && !hasKey && !hasHidePageBar) {
+    if (!hasConcurrency && !hasKey && !hasHidePageBar && !hasDefaultUniverse && !hasStarWarsTitles) {
       return reply.code(400).send({ error: 'nothing to update' })
     }
 
@@ -64,6 +72,28 @@ export default async function settingsRoutes(app: App) {
         return reply.code(400).send({ error: 'hidePageBar must be a boolean' })
       }
       setHidePageBar(app.db, value)
+    }
+
+    // Where the library opens. Not checked against the universes the library holds: one
+    // emptied by a delete must not make the setting unsaveable, and the library already
+    // falls back when the one named has no runs.
+    if (hasDefaultUniverse) {
+      const value = body.defaultUniverse
+      if (value !== null && typeof value !== 'string') {
+        return reply.code(400).send({ error: 'defaultUniverse must be a string or null' })
+      }
+      setDefaultUniverse(app.db, value ?? '')
+    }
+
+    // Plain words, so nothing to compile and nothing typed can fail to; only the shape is
+    // checked. Null restores the built-in list.
+    if (hasStarWarsTitles) {
+      const value = body.starWarsTitles
+      const isList = Array.isArray(value) && value.every((t) => typeof t === 'string' && t.length <= 200)
+      if (value !== null && !(isList && value.length <= 1000)) {
+        return reply.code(400).send({ error: 'starWarsTitles must be a list of words or phrases, or null' })
+      }
+      setStarWarsTitles(app.db, value as string[] | null)
     }
 
     if (hasKey) {

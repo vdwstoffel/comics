@@ -12,7 +12,7 @@ import type { ApiListIssue, ApiListPhase } from '../src/api'
 const one = (issues: unknown[]) => [{ name: null, note: null, issues }]
 const LIST = {
   list: {
-    id: 7, slug: 'test-list', name: 'Test List', publisher: 'Marvel', years: '2013',
+    id: 7, slug: 'test-list', name: 'Test List', universe: 'Marvel', years: '2013',
     description: 'A story across two series.', cover: null,
   },
   length: 'core',
@@ -61,7 +61,7 @@ function stub(served: Served = LIST, following = false) {
     }
     if (u.includes('/api/downloads')) return { ok: true, json: async () => ({ active: [], queue: [], history: [] }) }
     // The rail beside every library page; not what these tests are about.
-    if (u.includes('/api/publishers')) return { ok: true, json: async () => ({ publishers: [] }) }
+    if (u.includes('/api/universes')) return { ok: true, json: async () => ({ universes: [] }) }
     if (u.includes('/api/editions')) return { ok: true, json: async () => ({ editions: [] }) }
     if (u.includes('/api/read-states')) return { ok: true, json: async () => ({ readStates: [] }) }
     if (u.endsWith('/api/arcs')) return { ok: true, json: async () => ({ arcs: [] }) }

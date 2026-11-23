@@ -26,7 +26,7 @@ beforeEach(() => {
   localStorage.clear()
   vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({ books: [] })
   // The rail beside the shelf asks for these; stub them so nothing reaches the network.
-  vi.spyOn(api, 'getPublishers').mockResolvedValue({ publishers: [] })
+  vi.spyOn(api, 'getUniverses').mockResolvedValue({ universes: [] })
   vi.spyOn(api, 'getEditions').mockResolvedValue({ editions: [] })
   vi.spyOn(api, 'getReadStates').mockResolvedValue({ readStates: [] })
   vi.spyOn(api, 'getArcs').mockResolvedValue({ arcs: [] })

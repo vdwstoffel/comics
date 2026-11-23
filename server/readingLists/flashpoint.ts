@@ -6,7 +6,7 @@ export const flashpoint: ReadingList = {
   id: 22,
   slug: 'flashpoint',
   name: 'Flashpoint',
-  publisher: 'DC Comics',
+  universe: 'DC Comics',
   years: '2011',
   description: 'Barry Allen wakes up in a world that is wrong. He has no powers, Bruce Wayne died as a boy, and the war between Wonder Woman and Aquaman is tearing Europe apart. To put the world back, the fastest man alive first has to work out who broke it.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/6/66303/1588640-flsv2_cv8_ds_copy.jpeg',

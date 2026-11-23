@@ -6,7 +6,7 @@ export const ageOfApocalypse: ReadingList = {
   id: 4,
   slug: 'age-of-apocalypse',
   name: 'Age of Apocalypse',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '1995',
   description: 'Charles Xavier died twenty years before he could found the X-Men, and Apocalypse rules North America. Magneto leads the last mutant resistance, and one survivor remembers a world that was never supposed to end. The X-Men have one chance to set time right.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/0/4/50282-4605-65739-1-x-men.jpg',

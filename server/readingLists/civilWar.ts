@@ -6,7 +6,7 @@ export const civilWar: ReadingList = {
   id: 6,
   slug: 'civil-war',
   name: 'Civil War',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2006–2007',
   description: 'A televised fight goes wrong beside an elementary school in Stamford, and hundreds die. Now the law says every hero must unmask and work for the government, and the heroes split down the middle: Iron Man for the law, Captain America against it. Spider-Man has to pick a side.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/0/1641/98658-2127-106921-1-amazing-spider-man.jpg',

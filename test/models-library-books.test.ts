@@ -55,7 +55,7 @@ test('a publisher and a state narrow the list together', () => {
   const db = openDb(':memory:')
   const { unreadVenom, readingVenom } = seed(db)
 
-  expect(listLibraryBooks(db, { readState: 'unread', publisher: 'Marvel' }).map((b) => b.id))
+  expect(listLibraryBooks(db, { readState: 'unread', universe: 'Marvel' }).map((b) => b.id))
     .toEqual([unreadVenom.id, readingVenom.id])
   db.close()
 })
@@ -400,11 +400,11 @@ test('a search narrows alongside the read state and the publisher', () => {
   const db = openDb(':memory:')
   const { unreadVenom, readingVenom } = seed(db)
 
-  expect(listLibraryBooks(db, { q: 'venom', publisher: 'Marvel', readState: 'unread' }).map((b) => b.id).sort())
+  expect(listLibraryBooks(db, { q: 'venom', universe: 'Marvel', readState: 'unread' }).map((b) => b.id).sort())
     .toEqual([unreadVenom.id, readingVenom.id].sort())
-  expect(listLibraryBooks(db, { q: 'venom', publisher: 'DC' })).toEqual([])
+  expect(listLibraryBooks(db, { q: 'venom', universe: 'DC' })).toEqual([])
   expect(listLibraryBooks(db, { q: 'venom', readState: 'read' }).map((b) => b.id)).toHaveLength(1)
-  expect(listLibraryBooks(db, { q: 'batman', publisher: 'Marvel' })).toEqual([])
+  expect(listLibraryBooks(db, { q: 'batman', universe: 'Marvel' })).toEqual([])
   db.close()
 })
 

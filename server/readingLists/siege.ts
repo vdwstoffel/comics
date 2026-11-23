@@ -6,7 +6,7 @@ export const siege: ReadingList = {
   id: 10,
   slug: 'siege',
   name: 'Siege',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2010',
   description: "Norman Osborn, the Green Goblin, runs America's security now, with Avengers of his own. All he needs is a reason to take Asgard, the city of the gods floating over Oklahoma. When he gets one, he marches on it.",
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/0/5344/1047325-siege.jpg',

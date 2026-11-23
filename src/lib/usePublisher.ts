@@ -14,15 +14,16 @@ export function publisherSlug(name: string): string {
  * `tab` intact — building a fresh params object here would drop it and bounce you back
  * to this week's covers every time you changed publisher.
  */
-export function usePublisher(names: string[]): {
+export function usePublisher(names: string[], preferred?: string | null): {
   current: string | undefined
   select: (name: string) => void
 } {
   const [params, setParams] = useSearchParams()
   const wanted = params.get('pub')
-  // The first publisher is the fallback, so an unrecognised or absent `pub` can never
-  // leave the strip with nothing selected.
-  const current = names.find((name) => publisherSlug(name) === wanted) ?? names[0]
+  // Without a `pub`, the preferred tab where there is one, else the first - so an
+  // unrecognised or absent `pub` can never leave the strip with nothing selected.
+  const current = names.find((name) => publisherSlug(name) === wanted)
+    ?? names.find((name) => name === preferred) ?? names[0]
 
   const select = (name: string) => {
     setParams((prev) => {

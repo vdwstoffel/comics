@@ -4,6 +4,7 @@ import settingsRoutes from '../server/routes/settings.js'
 import { openDb } from '../server/db.js'
 import { getDownloadConcurrency, getComicVineKey, getHidePageBar } from '../server/models/settings.js'
 import type { Config } from '../server/config.js'
+import { DEFAULT_STAR_WARS_TITLES, applyStarWarsTitles, isStarWarsName } from '../server/lib/universe.js'
 
 async function setup(cvOk = true) {
   const app = Fastify()
@@ -36,7 +37,7 @@ test('a fresh install reports the default', async () => {
   try {
     const res = await t.app.inject({ url: '/api/settings' })
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ downloadConcurrency: 1, comicVineApiKey: '', hidePageBar: false })
+    expect(res.json()).toEqual({ downloadConcurrency: 1, comicVineApiKey: '', hidePageBar: false, defaultUniverse: null, starWarsTitles: DEFAULT_STAR_WARS_TITLES })
   } finally { await t.cleanup() }
 })
 
@@ -47,7 +48,7 @@ test('a change is persisted and echoed back', async () => {
       method: 'PATCH', url: '/api/settings', payload: { downloadConcurrency: 3 },
     })
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ downloadConcurrency: 3, comicVineApiKey: '', hidePageBar: false })
+    expect(res.json()).toEqual({ downloadConcurrency: 3, comicVineApiKey: '', hidePageBar: false, defaultUniverse: null, starWarsTitles: DEFAULT_STAR_WARS_TITLES })
     expect(getDownloadConcurrency(t.db)).toBe(3)
     expect((await t.app.inject({ url: '/api/settings' })).json().downloadConcurrency).toBe(3)
   } finally { await t.cleanup() }
@@ -170,7 +171,7 @@ test('a patch that names only one setting leaves the other alone', async () => {
     await t.app.inject({ method: 'PATCH', url: '/api/settings', payload: { comicVineApiKey: 'abc123' } })
 
     const res = await t.app.inject({ url: '/api/settings' })
-    expect(res.json()).toEqual({ downloadConcurrency: 4, comicVineApiKey: 'abc123', hidePageBar: false })
+    expect(res.json()).toEqual({ downloadConcurrency: 4, comicVineApiKey: 'abc123', hidePageBar: false, defaultUniverse: null, starWarsTitles: DEFAULT_STAR_WARS_TITLES })
   } finally { await t.cleanup() }
 })
 
@@ -237,6 +238,57 @@ test('hiding the page bar is persisted and echoed back', async () => {
   } finally { await t.cleanup() }
 })
 
+test('the default universe is persisted, and an empty one clears it', async () => {
+  const t = await setup()
+  try {
+    const res = await t.app.inject({
+      method: 'PATCH', url: '/api/settings', payload: { defaultUniverse: 'Star Wars' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ defaultUniverse: 'Star Wars', hidePageBar: false })
+
+    await t.app.inject({ method: 'PATCH', url: '/api/settings', payload: { defaultUniverse: '' } })
+    expect((await t.app.inject({ url: '/api/settings' })).json().defaultUniverse).toBeNull()
+  } finally { await t.cleanup() }
+})
+
+test('a default universe that is not a string is refused', async () => {
+  const t = await setup()
+  try {
+    const res = await t.app.inject({
+      method: 'PATCH', url: '/api/settings', payload: { defaultUniverse: 3 },
+    })
+    expect(res.statusCode).toBe(400)
+  } finally { await t.cleanup() }
+})
+
+test('an edited Star Wars list is saved cleaned, and null restores the built-in one', async () => {
+  const t = await setup()
+  try {
+    const res = await t.app.inject({
+      method: 'PATCH', url: '/api/settings', payload: { starWarsTitles: ['  Bad Batch ', '', 'bad batch', 'Vader'] },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().starWarsTitles).toEqual(['Bad Batch', 'Vader'])
+    expect(isStarWarsName('The Bad Batch')).toBe(true)
+    expect(isStarWarsName('Doctor Aphra')).toBe(false)
+
+    const restored = await t.app.inject({ method: 'PATCH', url: '/api/settings', payload: { starWarsTitles: null } })
+    expect(restored.json().starWarsTitles).toEqual(DEFAULT_STAR_WARS_TITLES)
+    expect(isStarWarsName('Doctor Aphra')).toBe(true)
+  } finally { await t.cleanup(); applyStarWarsTitles(null) }
+})
+
+test('a Star Wars list that is not a list of words is refused', async () => {
+  const t = await setup()
+  try {
+    for (const starWarsTitles of ['Vader', [3], { a: 1 }]) {
+      const res = await t.app.inject({ method: 'PATCH', url: '/api/settings', payload: { starWarsTitles } })
+      expect(res.statusCode).toBe(400)
+    }
+  } finally { await t.cleanup() }
+})
+
 test('showing the page bar again is persisted too', async () => {
   const t = await setup()
   try {
@@ -274,7 +326,7 @@ test('hiding the page bar leaves the other settings alone', async () => {
     const res = await t.app.inject({
       method: 'PATCH', url: '/api/settings', payload: { hidePageBar: true },
     })
-    expect(res.json()).toEqual({ downloadConcurrency: 4, comicVineApiKey: '', hidePageBar: true })
+    expect(res.json()).toEqual({ downloadConcurrency: 4, comicVineApiKey: '', hidePageBar: true, defaultUniverse: null, starWarsTitles: DEFAULT_STAR_WARS_TITLES })
   } finally { await t.cleanup() }
 })
 

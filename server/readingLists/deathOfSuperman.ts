@@ -6,7 +6,7 @@ export const deathOfSuperman: ReadingList = {
   id: 16,
   slug: 'death-of-superman',
   name: 'The Death of Superman',
-  publisher: 'DC Comics',
+  universe: 'DC Comics',
   years: '1992–1993',
   description: 'Doomsday breaks out of his underground prison and walks toward Metropolis, destroying everything in his path. The Justice League cannot stop him. Superman is all that is left, and he will not stop fighting.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/0/4/32659-4571-36430-1-superman-the-man-of.jpg',

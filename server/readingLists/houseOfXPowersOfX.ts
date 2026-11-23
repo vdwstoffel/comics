@@ -6,7 +6,7 @@ export const houseOfXPowersOfX: ReadingList = {
   id: 13,
   slug: 'house-of-x-powers-of-x',
   name: 'House of X / Powers of X',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2019',
   description: "Charles Xavier has built a nation for mutants on the living island of Krakoa, and offered every mutant on Earth a home - and the world, medicines it cannot refuse. Powers of X tells mutantkind's story across a hundred and a thousand years at once. Jonathan Hickman's start to the Krakoa era.",
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/6/67663/7016192-01.jpg',

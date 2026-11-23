@@ -6,7 +6,7 @@ export const infinityGauntlet: ReadingList = {
   id: 3,
   slug: 'infinity-gauntlet',
   name: 'The Infinity Gauntlet',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '1990–1991',
   description: 'Thanos has gathered all six Infinity Gems and become, in every way that matters, God. To win the love of Death herself, he wipes out half of all life with a snap of his fingers. The heroes who are left get one chance to stop him.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/0/4/29189-3857-32433-1-silver-surfer.jpg',

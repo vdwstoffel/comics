@@ -16,7 +16,7 @@ function show(includeRead?: boolean) {
 
 beforeEach(() => {
   vi.restoreAllMocks()
-  vi.spyOn(api, 'getPublishers').mockResolvedValue({ publishers: [] })
+  vi.spyOn(api, 'getUniverses').mockResolvedValue({ universes: [] })
   vi.spyOn(api, 'getEditions').mockResolvedValue({ editions: [] })
   vi.spyOn(api, 'getReadStates').mockResolvedValue({
     readStates: [{ name: 'unread', count: 2 }, { name: 'read', count: 1 }],
@@ -39,7 +39,7 @@ test('a rail asked to include Read offers it', async () => {
 
 test('the rail opens the reading lists when there are any', async () => {
   vi.spyOn(api, 'getReadingLists').mockResolvedValue({ lists: [{
-    id: 1, slug: 'hickmans-avengers', name: "Hickman's Avengers", publisher: 'Marvel', years: null,
+    id: 1, slug: 'hickmans-avengers', name: "Hickman's Avengers", universe: 'Marvel', years: null,
     description: null, cover: null, size: { core: 92, full: 92 }, length: 'core', total: 92, read: 0, next: null,
   }] })
   show()

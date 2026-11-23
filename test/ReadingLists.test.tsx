@@ -1,5 +1,5 @@
 import { test, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import ReadingLists from '../src/pages/ReadingLists'
@@ -9,7 +9,7 @@ import { api } from '../src/api'
 beforeEach(() => {
   vi.restoreAllMocks()
   // The rail beside the shelf; not what these tests are about.
-  vi.spyOn(api, 'getPublishers').mockResolvedValue({ publishers: [] })
+  vi.spyOn(api, 'getUniverses').mockResolvedValue({ universes: [] })
   vi.spyOn(api, 'getEditions').mockResolvedValue({ editions: [] })
   vi.spyOn(api, 'getReadStates').mockResolvedValue({ readStates: [] })
   vi.spyOn(api, 'getArcs').mockResolvedValue({ arcs: [] })
@@ -28,7 +28,7 @@ function show() {
 /** A list you own all of and have not started; each test changes what it is about. */
 function summary(over: Partial<ApiReadingListSummary> = {}): ApiReadingListSummary {
   return {
-    id: 1, slug: 'hickmans-avengers', name: "Hickman's Avengers", publisher: 'Marvel', years: '2012–2016',
+    id: 1, slug: 'hickmans-avengers', name: "Hickman's Avengers", universe: 'Marvel', years: '2012–2016',
     description: 'Everything dies.', cover: 'https://cv/cover.jpg',
     size: { core: 92, full: 409 }, length: 'core', total: 92, read: 0, next: null,
     ...over,
@@ -40,7 +40,7 @@ test('each list is a row that opens it, and says what it is, how big, and that y
   show()
   const row = await screen.findByRole('link', { name: "Hickman's Avengers" })
   expect(row).toHaveAttribute('href', '/lists/hickmans-avengers')
-  // The tab says whose it is - and with one publisher there is no tab to choose.
+  // The tab says whose it is - and with one universe there is no tab to choose.
   expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
   expect(screen.getByText('2012–2016 · 92 issues · 409 with tie-ins')).toBeInTheDocument()
   expect(screen.getByText('Everything dies.')).toBeInTheDocument()
@@ -78,12 +78,12 @@ test('a list read to the end says so', async () => {
   expect(await screen.findByText('Finished')).toBeInTheDocument()
 })
 
-test('each publisher has a tab, Marvel first, and opens on the stories you are in, then the order they came out, finished last', async () => {
+test('each universe has a tab, Marvel first, and opens on the stories you are in, then the order they came out, finished last', async () => {
   vi.spyOn(api, 'getReadingLists').mockResolvedValue({ lists: [
     summary({ id: 1, slug: 'done', name: 'Done', years: '1991', read: 92 }),
     summary({ id: 2, slug: 'later', name: 'Later', years: '2012–2016' }),
     summary({ id: 3, slug: 'earlier', name: 'Earlier', years: '2006' }),
-    summary({ id: 4, slug: 'crisis', name: 'Crisis', publisher: 'DC Comics', years: '1985' }),
+    summary({ id: 4, slug: 'crisis', name: 'Crisis', universe: 'DC Comics', years: '1985' }),
     summary({ id: 5, slug: 'reading', name: 'Reading now', years: '2020', read: 10 }),
   ] })
   show()
@@ -97,6 +97,32 @@ test('each publisher has a tab, Marvel first, and opens on the stories you are i
   fireEvent.click(tabs[1])
   expect(shelf()).toEqual(['Crisis'])
   expect(screen.getByRole('tab', { name: 'DC Comics' })).toHaveAttribute('aria-selected', 'true')
+})
+
+test('a Star Wars list gets a tab of its own, after Marvel and DC', async () => {
+  vi.spyOn(api, 'getReadingLists').mockResolvedValue({ lists: [
+    summary({ id: 6, slug: 'bounty', name: 'War of the Bounty Hunters', universe: 'Star Wars', years: '2021' }),
+    summary({ id: 4, slug: 'crisis', name: 'Crisis', universe: 'DC Comics', years: '1985' }),
+    summary({ id: 1, slug: 'later', name: 'Later', years: '2012–2016' }),
+  ] })
+  show()
+  await screen.findByRole('link', { name: 'Later' })
+  expect(screen.getByRole('tablist', { name: 'Universe' })).toBeInTheDocument()
+  expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Marvel', 'DC Comics', 'Star Wars'])
+})
+
+test('the shelf opens on the default universe\'s tab', async () => {
+  vi.spyOn(api, 'getSettings').mockResolvedValue({
+    downloadConcurrency: 1, comicVineApiKey: '', hidePageBar: false, defaultUniverse: 'DC Comics', starWarsTitles: [],
+  })
+  vi.spyOn(api, 'getUniverses').mockResolvedValue({ universes: [{ name: 'DC Comics', count: 1 }, { name: 'Marvel', count: 5 }] })
+  vi.spyOn(api, 'getReadingLists').mockResolvedValue({ lists: [
+    summary({ id: 4, slug: 'crisis', name: 'Crisis', universe: 'DC Comics', years: '1985' }),
+    summary({ id: 1, slug: 'later', name: 'Later', years: '2012–2016' }),
+  ] })
+  show()
+  await waitFor(() => expect(screen.getByRole('tab', { name: 'DC Comics' })).toHaveAttribute('aria-selected', 'true'))
+  expect(screen.getByRole('link', { name: 'Crisis' })).toBeInTheDocument()
 })
 
 test('no lists says so rather than drawing nothing', async () => {

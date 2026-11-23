@@ -6,7 +6,7 @@ export const finalCrisis: ReadingList = {
   id: 20,
   slug: 'final-crisis',
   name: 'Final Crisis',
-  publisher: 'DC Comics',
+  universe: 'DC Comics',
   years: '2008–2009',
   description: "A god has been murdered, and the New Gods' ancient war has fallen onto Earth. Darkseid has found his way into our world with the Anti-Life Equation, the power to wipe out free will, and evil is about to win.",
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/0/40/394317-18127-130596-1-justice-league-of-am.jpg',

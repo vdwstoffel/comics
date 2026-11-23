@@ -36,7 +36,7 @@ test('saving passes the edited values back, trimmed', () => {
   fireEvent.change(screen.getByLabelText(/edition name/i), { target: { value: '  Batman Vol. 2  ' } })
   fireEvent.change(screen.getByLabelText(/^series$/i), { target: { value: '  Batman  ' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-  expect(onSave).toHaveBeenCalledWith({ name: 'Batman Vol. 2', seriesName: 'Batman', limited: false })
+  expect(onSave).toHaveBeenCalledWith({ name: 'Batman Vol. 2', seriesName: 'Batman', limited: false, universe: null })
 })
 
 test('pressing Enter in a field saves', () => {
@@ -115,4 +115,27 @@ test('an edition nobody marked limited saves unchanged', () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ limited: false }))
+})
+
+test('the universe offers Star Wars and marks the automatic one', () => {
+  renderDialog({ universe: 'Marvel', universeAuto: 'Marvel', universes: ['DC Comics', 'Marvel'] })
+  const select = screen.getByLabelText(/^universe$/i)
+  expect(select).toHaveValue('Marvel')
+  expect(screen.getAllByRole('option').map((o) => o.textContent))
+    .toEqual(['DC Comics', 'Marvel (automatic)', 'Star Wars'])
+})
+
+test('picking a universe passes it back as the pick', () => {
+  const { onSave } = renderDialog({ universe: 'Marvel', universeAuto: 'Marvel', universes: ['Marvel'] })
+  fireEvent.change(screen.getByLabelText(/^universe$/i), { target: { value: 'Star Wars' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ universe: 'Star Wars' }))
+})
+
+// Back to the rule rather than pinned to Marvel, so a re-match can still move it.
+test('choosing the automatic universe clears the pick', () => {
+  const { onSave } = renderDialog({ universe: 'Star Wars', universeAuto: 'Marvel', universes: ['Marvel', 'Star Wars'] })
+  fireEvent.change(screen.getByLabelText(/^universe$/i), { target: { value: 'Marvel' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ universe: null }))
 })

@@ -52,7 +52,7 @@ function stub(arc: unknown = ARC, queue: unknown[] = []) {
     }
     // The rail down the side of every library page asks for all six of these. It is not
     // what these tests are about; an empty library draws an empty rail.
-    if (u.includes('/api/publishers')) return { ok: true, json: async () => ({ publishers: [] }) }
+    if (u.includes('/api/universes')) return { ok: true, json: async () => ({ universes: [] }) }
     if (u.includes('/api/editions')) return { ok: true, json: async () => ({ editions: [] }) }
     if (u.includes('/api/read-states')) return { ok: true, json: async () => ({ readStates: [] }) }
     if (u.endsWith('/api/arcs')) return { ok: true, json: async () => ({ arcs: [] }) }

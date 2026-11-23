@@ -6,7 +6,7 @@ export const absoluteCarnage: ReadingList = {
   id: 14,
   slug: 'absolute-carnage',
   name: 'Absolute Carnage',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2019',
   description: 'Cletus Kasady is back from the dead, and Carnage is hunting everyone who has ever worn a symbiote, to take what it left behind in them for his god, Knull. Eddie Brock and his son have nowhere to hide, and neither does half of New York.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/6/67663/7066177-01.jpg',

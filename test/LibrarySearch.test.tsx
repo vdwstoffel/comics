@@ -28,7 +28,7 @@ function show(url = '/library/search?q=thanos') {
     const body = path.startsWith('/api/books?') ? (requested.push(path), { books: results })
       : path.startsWith('/api/characters?') ? { characters }
       : path === '/api/read-states' ? { readStates: [{ name: 'unread', count: 1 }, { name: 'read', count: 1 }] }
-      : path === '/api/publishers' ? { publishers: [] }
+      : path === '/api/universes' ? { universes: [] }
       : path === '/api/editions' ? { editions: [] }
       : path === '/api/arcs' ? { arcs: [] }
       : { follows: [] }

@@ -105,9 +105,9 @@ test('no read state given leaves the list unfiltered', () => {
 test('read state composes with the publisher filter', () => {
   const db = openDb(':memory:')
   library(db)
-  expect(names(listEditions(db, { readState: 'unread', publisher: 'Marvel' })))
+  expect(names(listEditions(db, { readState: 'unread', universe: 'Marvel' })))
     .toEqual(['In Progress', 'Part Read'])
-  expect(names(listEditions(db, { readState: 'unread', publisher: 'DC Comics' }))).toEqual(['All Unread'])
+  expect(names(listEditions(db, { readState: 'unread', universe: 'DC Comics' }))).toEqual(['All Unread'])
   db.close()
 })
 

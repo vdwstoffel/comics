@@ -41,7 +41,7 @@ interface Draft {
   name: string
   /** The module's export, e.g. hickmansAvengers. */
   exportName: string
-  publisher?: string
+  universe?: string
   years?: string
   description?: string
   /** A phase holds its issues, or - where the guide splits it - sections that do. */
@@ -166,7 +166,7 @@ async function write(draftPath: string, outPath: string): Promise<void> {
     `  id: ${draft.id},`,
     `  slug: ${quote(draft.slug)},`,
     `  name: ${quote(draft.name)},`,
-    ...(draft.publisher ? [`  publisher: ${quote(draft.publisher)},`] : []),
+    ...(draft.universe ? [`  universe: ${quote(draft.universe)},`] : []),
     ...(draft.years ? [`  years: ${quote(draft.years)},`] : []),
     ...(draft.description ? [`  description: ${quote(draft.description)},`] : []),
     ...(cover ? [`  cover: ${quote(cover)},`] : []),

@@ -55,7 +55,7 @@ beforeEach(() => stub({
   'Court%20of%20Owls': { arc: OWLS },
   '/api/arcs/': { arc: ARC },
   '/api/arcs': { arcs: ARCS },
-  '/api/publishers': { publishers: [] },
+  '/api/universes': { universes: [] },
   '/api/editions': { editions: [] },
   '/api/read-states': { readStates: [] },
 }))
@@ -104,7 +104,7 @@ test('clicking an arc goes to its page', async () => {
 })
 
 test('an empty library says so instead of showing nothing', async () => {
-  stub({ '/api/arcs': { arcs: [] }, '/api/publishers': { publishers: [] }, '/api/editions': { editions: [] }, '/api/read-states': { readStates: [] } })
+  stub({ '/api/arcs': { arcs: [] }, '/api/universes': { universes: [] }, '/api/editions': { editions: [] }, '/api/read-states': { readStates: [] } })
   renderAt('/arcs')
   expect(await screen.findByText(/no story arcs/i)).toBeInTheDocument()
 })
@@ -163,7 +163,7 @@ function stubQib() {
   stub({
     'Queen%20in%20Black': { arc: QIB },
     '/api/arcs': { arcs: ARCS },
-    '/api/publishers': { publishers: [] },
+    '/api/universes': { universes: [] },
     '/api/editions': { editions: [] },
     '/api/read-states': { readStates: [] },
   })
@@ -210,7 +210,7 @@ test('the arc page keeps its link to Comic Vine', async () => {
 })
 
 test('an arc that cannot be loaded says so', async () => {
-  stub({ '/api/publishers': { publishers: [] }, '/api/editions': { editions: [] }, '/api/read-states': { readStates: [] } })
+  stub({ '/api/universes': { universes: [] }, '/api/editions': { editions: [] }, '/api/read-states': { readStates: [] } })
   renderAt('/arcs/Nothing')
   expect(await screen.findByText(/couldn't load/i)).toBeInTheDocument()
 })

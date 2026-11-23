@@ -6,7 +6,7 @@ export const secretInvasion: ReadingList = {
   id: 9,
   slug: 'secret-invasion',
   name: 'Secret Invasion',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2008–2009',
   description: "The shape-shifting Skrulls have been replacing Earth's heroes for years, and now they strike. No one knows who is real - not the Avengers, not S.H.I.E.L.D., not your own teammates. Who do you trust?",
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/0/787/91562-18113-106129-2-the-new-avengers-ill.jpg',

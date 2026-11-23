@@ -6,7 +6,7 @@ export const planetHulkWorldWarHulk: ReadingList = {
   id: 8,
   slug: 'planet-hulk-world-war-hulk',
   name: 'Planet Hulk & World War Hulk',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2006–2008',
   description: "Earth's smartest heroes decide the Hulk is too dangerous to keep, and fire him into space. He lands on Sakaar, a savage world ruled by an Emperor, and is sold as a gladiator. Sooner or later, he is coming home.",
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/3/34940/702950-ff_533_00.jpg',

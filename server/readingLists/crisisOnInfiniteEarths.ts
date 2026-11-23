@@ -6,7 +6,7 @@ export const crisisOnInfiniteEarths: ReadingList = {
   id: 15,
   slug: 'crisis-on-infinite-earths',
   name: 'Crisis on Infinite Earths',
-  publisher: 'DC Comics',
+  universe: 'DC Comics',
   years: '1985–1986',
   description: 'A wave of antimatter is erasing the multiverse one Earth at a time, and the mysterious Monitor is gathering heroes from every world that is left to stop it. Not every world, and not every hero, will survive.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/8/84205/2999062-tn.jpg',

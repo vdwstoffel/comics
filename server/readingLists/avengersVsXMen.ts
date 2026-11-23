@@ -6,7 +6,7 @@ export const avengersVsXMen: ReadingList = {
   id: 11,
   slug: 'avengers-vs-x-men',
   name: 'Avengers vs. X-Men',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2012',
   description: 'The Phoenix Force, the cosmic fire that once consumed Jean Grey, is heading for Earth, and it wants Hope Summers. Cyclops believes it will be the rebirth of mutantkind. Captain America believes it will burn the world. Neither side will back down.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/6/67663/2163914-01.jpg',

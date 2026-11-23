@@ -107,7 +107,7 @@ test('PUT /api/books/:id/series 404 on missing book', async () => {
   expect(res.statusCode).toBe(404)
 })
 
-test('GET /api/publishers returns distinct publishers with counts', async () => {
+test('GET /api/universes returns distinct universes with counts', async () => {
   const marvel1 = upsertEdition(app.db, { name: 'X-Men', folder: 'X-Men' })
   const marvel2 = upsertEdition(app.db, { name: 'Spider-Man', folder: 'Spider-Man' })
   const dc = upsertEdition(app.db, { name: 'Batman', folder: 'Batman' })
@@ -117,36 +117,36 @@ test('GET /api/publishers returns distinct publishers with counts', async () => 
   updateEdition(app.db, dc.id, { publisher: 'DC' })
   // 'Unknown' series left without publisher
 
-  const res = await app.inject({ url: '/api/publishers' })
+  const res = await app.inject({ url: '/api/universes' })
   expect(res.statusCode).toBe(200)
-  const body = res.json() as { publishers: Array<{ name: string; count: number }> }
-  // Should have exactly 2 publishers (null excluded)
-  expect(body.publishers).toHaveLength(2)
+  const body = res.json() as { universes: Array<{ name: string; count: number }> }
+  // Should have exactly 2 universes (null excluded)
+  expect(body.universes).toHaveLength(2)
   // Ordered by name: DC first, then Marvel
-  expect(body.publishers[0]).toMatchObject({ name: 'DC', count: 1 })
-  expect(body.publishers[1]).toMatchObject({ name: 'Marvel', count: 2 })
+  expect(body.universes[0]).toMatchObject({ name: 'DC', count: 1 })
+  expect(body.universes[1]).toMatchObject({ name: 'Marvel', count: 2 })
 })
 
-test('GET /api/editions?publisher=X filters by publisher', async () => {
+test('GET /api/editions?universe=X filters by universe', async () => {
   const marvel = upsertEdition(app.db, { name: 'X-Men', folder: 'X-Men' })
   const dc = upsertEdition(app.db, { name: 'Batman', folder: 'Batman' })
   updateEdition(app.db, marvel.id, { publisher: 'Marvel' })
   updateEdition(app.db, dc.id, { publisher: 'DC' })
 
-  const res = await app.inject({ url: '/api/editions?publisher=Marvel' })
+  const res = await app.inject({ url: '/api/editions?universe=Marvel' })
   expect(res.statusCode).toBe(200)
   const body = res.json() as { editions: Array<{ name: string }> }
   expect(body.editions).toHaveLength(1)
   expect(body.editions[0].name).toBe('X-Men')
 })
 
-test('GET /api/editions?publisher=__unknown__ returns null-publisher editions', async () => {
+test('GET /api/editions?universe=__unknown__ returns editions with no universe', async () => {
   const marvel = upsertEdition(app.db, { name: 'X-Men', folder: 'X-Men' })
   upsertEdition(app.db, { name: 'Mystery', folder: 'Mystery' })
   updateEdition(app.db, marvel.id, { publisher: 'Marvel' })
   // 'Mystery' intentionally left without a publisher
 
-  const res = await app.inject({ url: '/api/editions?publisher=__unknown__' })
+  const res = await app.inject({ url: '/api/editions?universe=__unknown__' })
   expect(res.statusCode).toBe(200)
   const body = res.json() as { editions: Array<{ name: string }> }
   expect(body.editions).toHaveLength(1)
@@ -358,10 +358,10 @@ test('GET /api/books lists what is unread across the library', async () => {
     .toEqual([unreadMarvel.id, unreadDc.id, readingMarvel.id].sort())
 })
 
-test('GET /api/books narrows by publisher and state together', async () => {
+test('GET /api/books narrows by universe and state together', async () => {
   const { unreadMarvel, readingMarvel } = seedForBookList()
 
-  const res = await app.inject({ url: '/api/books?readState=unread&publisher=Marvel' })
+  const res = await app.inject({ url: '/api/books?readState=unread&universe=Marvel' })
 
   expect(res.json().books.map((b: { id: number }) => b.id).sort())
     .toEqual([unreadMarvel.id, readingMarvel.id].sort())
@@ -387,7 +387,7 @@ test('GET /api/books?q= narrows the shelf to what matches', async () => {
     .toEqual([unreadMarvel.id, readingMarvel.id].sort())
 })
 
-test('q combines with readState and publisher', async () => {
+test('q combines with readState and universe', async () => {
   const { unreadMarvel, readingMarvel } = seedForBookList()
   // A finished Venom: it matches the words but not the unread filter.
   const venomId = unreadMarvel.editionId
@@ -398,8 +398,8 @@ test('q combines with readState and publisher', async () => {
   expect(byState.json().books.map((b: { id: number }) => b.id).sort())
     .toEqual([unreadMarvel.id, readingMarvel.id].sort())
 
-  const wrongPublisher = await app.inject({ url: '/api/books?q=venom&publisher=DC' })
-  expect(wrongPublisher.json().books).toEqual([])
+  const wrongUniverse = await app.inject({ url: '/api/books?q=venom&universe=DC' })
+  expect(wrongUniverse.json().books).toEqual([])
 })
 
 test('GET /api/books with no q is the shelf, unchanged', async () => {

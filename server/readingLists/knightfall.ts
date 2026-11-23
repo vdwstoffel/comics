@@ -6,7 +6,7 @@ export const knightfall: ReadingList = {
   id: 17,
   slug: 'knightfall',
   name: 'Knightfall',
-  publisher: 'DC Comics',
+  universe: 'DC Comics',
   years: '1993–1994',
   description: 'Bane has studied Batman for years. He breaks open Arkham Asylum and turns every inmate loose on Gotham, then waits while Batman hunts them down one by one, for the night he is too tired to fight.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/0/4/32377-796-36110-1-batman.jpg',

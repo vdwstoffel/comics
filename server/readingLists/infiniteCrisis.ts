@@ -6,7 +6,7 @@ export const infiniteCrisis: ReadingList = {
   id: 19,
   slug: 'infinite-crisis',
   name: 'Infinite Crisis',
-  publisher: 'DC Comics',
+  universe: 'DC Comics',
   years: '2005–2006',
   description: 'Superman, Batman and Wonder Woman no longer trust each other, the Justice League is gone, and heroes are being hunted by a satellite of their own making. Watching from outside reality, the survivors of a crisis twenty years ago decide this world has gone wrong - and that they can fix it.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/0/1867/169494-17983-105305-3-infinite-crisis.jpg',

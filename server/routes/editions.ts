@@ -1,7 +1,7 @@
 import { createReadStream, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  listEditions, getEdition, listPublishers, listReadStates, updateEdition,
+  listEditions, getEdition, listUniverses, listReadStates, updateEdition,
 } from '../models/editions.js'
 import type { EditionUpdate } from '../models/editions.js'
 import { listBooksByEdition, findBookByIssue } from '../models/books.js'
@@ -29,7 +29,7 @@ import { getComicVineKey } from '../models/settings.js'
 import type { App, Ctx, Edition } from '../types.js'
 
 interface IdParams { id: string }
-interface EditEditionBody { name?: string; seriesName?: string; limited?: boolean }
+interface EditEditionBody { name?: string; seriesName?: string; limited?: boolean; universe?: string | null }
 
 /** The stored suggestion. Unparseable means nobody suggested anything worth keeping. */
 function readProposal(stored: string | null): CollectsProposal | null {
@@ -121,7 +121,7 @@ export default async function editionRoutes(app: App, opts: EditionRouteOpts = {
     return { editions: listEditions(app.db, editionFilterOf(req.query)) }
   })
 
-  app.get('/api/publishers', async () => ({ publishers: listPublishers(app.db) }))
+  app.get('/api/universes', async () => ({ universes: listUniverses(app.db) }))
 
   app.get('/api/read-states', async () => ({ readStates: listReadStates(app.db) }))
 
@@ -146,8 +146,10 @@ export default async function editionRoutes(app: App, opts: EditionRouteOpts = {
     const wantsRename = req.body?.name !== undefined
     const wantsReseries = req.body?.seriesName !== undefined
     const wantsLimited = typeof req.body?.limited === 'boolean'
-    if (!wantsRename && !wantsReseries && !wantsLimited) {
-      return reply.code(400).send({ error: 'name, seriesName or limited is required' })
+    // A string picks a universe; null or an empty one hands the run back to the rule.
+    const wantsUniverse = req.body?.universe === null || typeof req.body?.universe === 'string'
+    if (!wantsRename && !wantsReseries && !wantsLimited && !wantsUniverse) {
+      return reply.code(400).send({ error: 'name, seriesName, limited or universe is required' })
     }
 
     const name = (req.body?.name ?? '').trim()
@@ -163,6 +165,9 @@ export default async function editionRoutes(app: App, opts: EditionRouteOpts = {
     // Which section of the series page this belongs under. Moves nothing: a limited
     // series is filed under its franchise either way.
     if (wantsLimited) updateEdition(app.db, existing.id, { limited: req.body!.limited! })
+    // Which shelf of the rail it sits on. Like `limited`, a heading and not a place:
+    // the files stay where they are.
+    if (wantsUniverse) updateEdition(app.db, existing.id, { universePick: req.body!.universe?.trim() || null })
 
     if (!wantsRename) {
       // A series change moves an edition into a different folder, so the files follow -

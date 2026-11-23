@@ -1,4 +1,4 @@
-import { BOOK_STATE_SQL, listEditions } from './editions.js'
+import { BOOK_STATE_SQL, listEditions, universeClause } from './editions.js'
 import { deriveReadState } from './progress.js'
 import { groupIntoShelves } from './shelves.js'
 import type { FilterState, BookWithProgress } from './progress.js'
@@ -222,7 +222,7 @@ export function creditsMatching(db: Db, terms: string[]): Map<number, { name: st
 }
 
 /**
- * Every book in the library matching a read state, a publisher and/or a search.
+ * Every book in the library matching a read state, a universe and/or a search.
  *
  * The rail carries the first two at once, so they narrow together — a view honouring only
  * one would misdescribe what it is showing. The state fragments come from BOOK_STATE_SQL,
@@ -235,8 +235,8 @@ export function creditsMatching(db: Db, terms: string[]): Map<number, { name: st
  */
 export function listLibraryBooks(
   db: Db,
-  { readState, publisher, q, character }: {
-    readState?: FilterState; publisher?: string; q?: string
+  { readState, universe, q, character }: {
+    readState?: FilterState; universe?: string; q?: string
     /**
      * Only the comics this Comic Vine character is credited in. By id and never by name:
      * Comic Vine has four Hobgoblins, and a page about one must not list the others.
@@ -253,8 +253,8 @@ export function listLibraryBooks(
   }
 
   if (readState) clauses.push(BOOK_STATE_SQL[readState])
-  if (publisher === '__unknown__') clauses.push('e.publisher IS NULL')
-  else if (publisher) { clauses.push('e.publisher = ?'); params.push(publisher) }
+  const byUniverse = universeClause(universe)
+  if (byUniverse) { clauses.push(byUniverse.sql); params.push(...byUniverse.params) }
   const terms = searchTerms(q ?? '')
   for (const term of terms) {
     const clause = termClause(term)

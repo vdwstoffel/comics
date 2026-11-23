@@ -6,7 +6,7 @@ export const foreverEvil: ReadingList = {
   id: 23,
   slug: 'forever-evil',
   name: 'Forever Evil',
-  publisher: 'DC Comics',
+  universe: 'DC Comics',
   years: '2013–2014',
   description: 'The Justice League is gone. In its place stands the Crime Syndicate, an evil League from another Earth, and it has freed every villain on this one. The only people left to save the world are Lex Luthor and some of the worst villains alive.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/6/66303/3314972-action%20comics.jpg',

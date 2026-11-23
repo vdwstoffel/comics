@@ -1,5 +1,7 @@
 import Database from 'better-sqlite3'
 import type { Db } from './types.js'
+import { applyStarWarsTitles, universeOf } from './lib/universe.js'
+import { getStarWarsTitles } from './models/settings.js'
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS edition (
@@ -494,6 +496,7 @@ export function openDb(dbPath: string): Db {
   const db = new Database(dbPath)
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
+  db.function('universe_of', universeOf)
 
   renameSeriesToEdition(db)
   dropFirstPaperbackTables(db)
@@ -588,6 +591,11 @@ export function openDb(dbPath: string): Db {
   // same bargain series_name makes.
   if (!editionCols.includes('limited')) db.exec('ALTER TABLE edition ADD COLUMN limited INTEGER NOT NULL DEFAULT 0')
 
+  // The universe this run is shelved in, picked by hand. Null - the usual case - means
+  // the rule in lib/universe.ts decides, at read time, so a run that is re-matched or
+  // renamed moves shelf with it. Only a run that rule gets wrong carries a value here.
+  if (!editionCols.includes('universe_pick')) db.exec('ALTER TABLE edition ADD COLUMN universe_pick TEXT')
+
   // The other Comic Vine volumes this run's issues are filed under. Thor (2025) is
   // #1-6 and #800 up on its own volume, and #7-13 on a second one called Mortal Thor,
   // because the indicia changed for seven issues. One run, two volumes.
@@ -619,6 +627,9 @@ export function openDb(dbPath: string): Db {
   const indexCols = columnsOf(db, 'comic_index')
   if (!indexCols.includes('year')) db.exec('ALTER TABLE comic_index ADD COLUMN year INTEGER')
   if (!indexCols.includes('number')) db.exec('ALTER TABLE comic_index ADD COLUMN number TEXT')
+
+  // The Star Wars list from Settings → Home, so the rule is the edited one from the start.
+  applyStarWarsTitles(getStarWarsTitles(db))
 
   return db
 }

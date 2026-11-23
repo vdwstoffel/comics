@@ -54,7 +54,7 @@ test('the shelf gives each list its size in both lengths, and where you are in t
     t.own(101, false)
     const res = await t.app.inject({ url: '/api/lists' })
     expect(res.json().lists).toEqual([{
-      id: 7, slug: 'test-list', name: 'Test List', publisher: 'Marvel', years: '2013',
+      id: 7, slug: 'test-list', name: 'Test List', universe: 'Marvel', years: '2013',
       description: 'A story across two series.', cover: 'https://cv/cover.jpg',
       size: { core: 3, full: 6 }, length: 'core', total: 3, read: 0,
       // Not started: an unread list is opened, not continued.

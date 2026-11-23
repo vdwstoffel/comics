@@ -53,7 +53,7 @@ export interface ReadingList {
   /** The url: /lists/<slug>. */
   slug: string
   name: string
-  publisher?: string
+  universe?: string
   years?: string
   description?: string
   /** Comic Vine's cover for the list's first issue, for the shelf tile. */

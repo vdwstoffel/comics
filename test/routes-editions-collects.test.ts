@@ -212,6 +212,23 @@ test('the limited flag can be set and cleared through the edition patch', async 
   expect(getEdition(app.db, id)!.limited).toBe(false)
 })
 
+test('a universe can be picked and handed back to the rule through the edition patch', async () => {
+  updateEdition(app.db, id, { publisher: 'Marvel' })
+  await app.inject({ method: 'PATCH', url: `/api/editions/${id}`, payload: { universe: 'Star Wars' } })
+  expect(getEdition(app.db, id)).toMatchObject({ universe: 'Star Wars', universePick: 'Star Wars' })
+  expect((await get('/api/universes')).json()).toEqual({ universes: [{ name: 'Star Wars', count: 1 }] })
+
+  await app.inject({ method: 'PATCH', url: `/api/editions/${id}`, payload: { universe: null } })
+  expect(getEdition(app.db, id)).toMatchObject({ universe: 'Marvel', universePick: null })
+})
+
+// Like limited: a heading, not a place.
+test('picking a universe moves no files', async () => {
+  const refiled = (app as unknown as { refiled: number[] }).refiled
+  await app.inject({ method: 'PATCH', url: `/api/editions/${id}`, payload: { universe: 'Star Wars' } })
+  expect(refiled).toHaveLength(0)
+})
+
 test('a patch with nothing in it is still a 400', async () => {
   const res = await app.inject({ method: 'PATCH', url: `/api/editions/${id}`, payload: {} })
   expect(res.statusCode).toBe(400)

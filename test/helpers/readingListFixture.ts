@@ -14,7 +14,7 @@ export const LIST: ReadingList = {
   id: 7,
   slug: 'test-list',
   name: 'Test List',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2013',
   description: 'A story across two series.',
   cover: 'https://cv/cover.jpg',

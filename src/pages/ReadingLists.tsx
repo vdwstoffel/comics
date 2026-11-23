@@ -5,6 +5,7 @@ import type { ApiReadingListSummary } from '../api'
 import LibraryRail from '../components/LibraryRail'
 import { useBackOrigin } from '../lib/backOrigin'
 import { usePublisher } from '../lib/usePublisher'
+import { useHomeUniverse } from '../lib/useHomeUniverse'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 
 const issues = (n: number) => `${n} issue${n === 1 ? '' : 's'}`
@@ -19,21 +20,21 @@ function progressOf({ read, total }: ApiReadingListSummary): string {
   return read === 0 ? 'Not started' : read === total ? 'Finished' : `${read} of ${total} read`
 }
 
-const publisherOf = (list: ApiReadingListSummary) => list.publisher ?? 'Other'
+const universeOf = (list: ApiReadingListSummary) => list.universe ?? 'Other'
 
-/** The tabs in the order Releases gives them - Marvel, then DC - and anyone else after. */
-const TAB_ORDER = ['Marvel', 'DC Comics']
+/** The tabs in the order Releases gives them - Marvel, then DC - then Star Wars, and anyone else after. */
+const TAB_ORDER = ['Marvel', 'DC Comics', 'Star Wars']
 
-function publishersOf(lists: ApiReadingListSummary[]): string[] {
+function universesOf(lists: ApiReadingListSummary[]): string[] {
   const rank = (name: string) => (TAB_ORDER.includes(name) ? TAB_ORDER.indexOf(name) : TAB_ORDER.length)
-  return [...new Set(lists.map(publisherOf))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+  return [...new Set(lists.map(universeOf))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
 }
 
 /** The year a story starts, from "2012–2016"; a list without one goes last. */
 const startYear = ({ years }: ApiReadingListSummary) => Number(/\d{4}/.exec(years ?? '')?.[0] ?? 9999)
 
 /**
- * A publisher's shelf: the stories you are in the middle of first, then the rest in the order
+ * A universe's shelf: the stories you are in the middle of first, then the rest in the order
  * they came out - with the ones you have finished last, as the least likely to be picked next.
  */
 function shelve(lists: ApiReadingListSummary[]): ApiReadingListSummary[] {
@@ -42,7 +43,7 @@ function shelve(lists: ApiReadingListSummary[]): ApiReadingListSummary[] {
 }
 
 /**
- * Every reading list, one row each and a tab per publisher: what it is, how big it is, and
+ * Every reading list, one row each and a tab per universe: what it is, how big it is, and
  * where you are in it, so a list can be chosen - or picked back up - without opening it. No
  * cover - the first issue's cover says little about a story across thirty series.
  */
@@ -51,9 +52,10 @@ export default function ReadingLists() {
   const { data, isLoading, error } = useQuery({ queryKey: ['reading-lists'], queryFn: api.getReadingLists })
   const back = useBackOrigin()
   const lists = data?.lists ?? []
-  const names = publishersOf(lists)
-  const { current, select } = usePublisher(names)
-  const shelf = shelve(lists.filter((list) => publisherOf(list) === current))
+  const names = universesOf(lists)
+  // Opens on the library's home universe, when that one has lists.
+  const { current, select } = usePublisher(names, useHomeUniverse().universe)
+  const shelf = shelve(lists.filter((list) => universeOf(list) === current))
 
   return (
     <>
@@ -63,9 +65,9 @@ export default function ReadingLists() {
         {isLoading && <p>Loading…</p>}
         {error && <p>Failed to load reading lists.</p>}
         {data && lists.length === 0 && <p className="arc-empty">No reading lists yet.</p>}
-        {/* One publisher needs no choosing between. */}
+        {/* One universe needs no choosing between. */}
         {names.length > 1 && (
-          <div className="tabs" role="tablist" aria-label="Publisher">
+          <div className="tabs" role="tablist" aria-label="Universe">
             {names.map((name) => (
               <button
                 key={name}

@@ -17,6 +17,12 @@ export interface ApiEdition {
   collectsCvSiteUrl?: string | null
   /** A limited series rather than a run of its series. Derived, correctable by hand. */
   limited?: boolean
+  /** The universe the run is shelved in - Star Wars, though Comic Vine says Marvel. */
+  universe?: string | null
+  /** The universe picked by hand. Null means it is worked out from the name and publisher. */
+  universePick?: string | null
+  /** The universe the name and publisher give it, whatever was picked. */
+  universeAuto?: string | null
   /** Other Comic Vine volumes holding issues of this run - Mortal Thor inside Thor (2025). */
   cvParts?: Array<{ volumeId: number; name: string | null; startYear: number | null; siteUrl: string | null }>
 }
@@ -189,6 +195,10 @@ export interface ApiSettings {
   comicVineApiKey: string
   /** Whether the reader reads without a scrubber and page counter at the bottom. */
   hidePageBar: boolean
+  /** The universe the library opens on. Null: the one with the most runs. */
+  defaultUniverse: string | null
+  /** The words and phrases that shelve a run under Star Wars. */
+  starWarsTitles: string[]
 }
 
 /** Bytes on the server: the whole disk, then the library's share of it by kind. */
@@ -395,7 +405,7 @@ export interface ApiReadingListSummary {
   id: number
   slug: string
   name: string
-  publisher: string | null
+  universe: string | null
   years: string | null
   /** What the story is, so the shelf can say without opening the list. */
   description: string | null
@@ -443,7 +453,7 @@ export interface ReadingListResponse {
     id: number
     slug: string
     name: string
-    publisher: string | null
+    universe: string | null
     years: string | null
     description: string | null
     cover: string | null
@@ -624,7 +634,7 @@ export interface ReadStateFacet {
   count: number
 }
 
-export interface PublisherFacet {
+export interface UniverseFacet {
   name: string
   count: number
 }
@@ -746,7 +756,7 @@ export interface MoveBookEditionResponse { book: ApiBook; edition: ApiEdition }
 export interface DeleteBookResponse { deleted: true; editionId: number; editionRemoved: boolean }
 export interface DeleteEditionResponse { deleted: true; books: number }
 export interface DeleteSeriesResponse { deleted: true; editions: number; books: number }
-export interface PublishersResponse { publishers: PublisherFacet[] }
+export interface UniversesResponse { universes: UniverseFacet[] }
 export interface ReadStatesResponse { readStates: ReadStateFacet[] }
 
 export interface ComicIndexResult {
@@ -901,15 +911,15 @@ async function json<T>(url: string, opts?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  getEditions: (publisher?: string) => {
-    const url = publisher ? `/api/editions?publisher=${encodeURIComponent(publisher)}` : '/api/editions'
+  getEditions: (universe?: string) => {
+    const url = universe ? `/api/editions?universe=${encodeURIComponent(universe)}` : '/api/editions'
     return json<EditionsListResponse>(url)
   },
-  getPublishers: () => json<PublishersResponse>('/api/publishers'),
+  getUniverses: () => json<UniversesResponse>('/api/universes'),
   getReadStates: () => json<ReadStatesResponse>('/api/read-states'),
-  getSeries: ({ publisher, readState }: { publisher?: string; readState?: FilterState } = {}) => {
+  getSeries: ({ universe, readState }: { universe?: string; readState?: FilterState } = {}) => {
     const params = new URLSearchParams()
-    if (publisher) params.set('publisher', publisher)
+    if (universe) params.set('universe', universe)
     if (readState) params.set('readState', readState)
     const query = params.toString()
     return json<SeriesListResponse>(`/api/series${query ? `?${query}` : ''}`)
@@ -923,6 +933,13 @@ export const api = {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ limited }),
+    }),
+  /** Null hands the run back to the name-and-publisher rule. */
+  setEditionUniverse: (id: string | number, universe: string | null) =>
+    json<EditionResponse>(`/api/editions/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ universe }),
     }),
   setEditionSeries: (id: string | number, seriesName: string) =>
     json<EditionResponse>(`/api/editions/${id}`, {
@@ -1046,7 +1063,7 @@ export const api = {
 
   getSettings: () => json<ApiSettings>('/api/settings'),
 
-  updateSettings: (body: Partial<ApiSettings>) =>
+  updateSettings: (body: Partial<Omit<ApiSettings, 'starWarsTitles'>> & { starWarsTitles?: string[] | null }) =>
     json<ApiSettings>('/api/settings', {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     }),
@@ -1068,18 +1085,18 @@ export const api = {
     json<{ dismissed: boolean }>(`/api/downloads/blocked/${id}`, { method: 'DELETE' }),
   clearDownloadHistory: () => json<{ cleared: boolean }>('/api/downloads/history', { method: 'DELETE' }),
 
-  getLibraryBooks: ({ readState, publisher }: { readState: FilterState; publisher?: string | null }) => {
+  getLibraryBooks: ({ readState, universe }: { readState: FilterState; universe?: string | null }) => {
     const params = new URLSearchParams({ readState })
-    if (publisher) params.set('publisher', publisher)
+    if (universe) params.set('universe', universe)
     return json<{ books: ApiLibraryBook[] }>(`/api/books?${params}`)
   },
 
   /** Its own call rather than a looser getLibraryBooks: that one requires a read state,
    *  and a search starts with none. */
-  searchLibrary: ({ q, readState, publisher }: { q: string; readState?: FilterState; publisher?: string | null }) => {
+  searchLibrary: ({ q, readState, universe }: { q: string; readState?: FilterState; universe?: string | null }) => {
     const params = new URLSearchParams({ q })
     if (readState) params.set('readState', readState)
-    if (publisher) params.set('publisher', publisher)
+    if (universe) params.set('universe', universe)
     return json<{ books: ApiLibraryBook[] }>(`/api/books?${params}`)
   },
 

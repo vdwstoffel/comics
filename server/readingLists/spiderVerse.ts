@@ -6,7 +6,7 @@ export const spiderVerse: ReadingList = {
   id: 12,
   slug: 'spider-verse',
   name: 'Spider-Verse',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2014–2015',
   description: 'Morlun and his family, the Inheritors, are hunting every Spider-Man, Spider-Woman and Spider-Thing across the multiverse, feeding on them one world at a time. Peter Parker has to gather the survivors into an army before there are none left.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/6/67663/4009371-32.jpg',

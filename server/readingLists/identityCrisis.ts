@@ -6,7 +6,7 @@ export const identityCrisis: ReadingList = {
   id: 18,
   slug: 'identity-crisis',
   name: 'Identity Crisis',
-  publisher: 'DC Comics',
+  universe: 'DC Comics',
   years: '2004–2005',
   description: "Sue Dibny, the Elongated Man's wife, is murdered in her own home, and no one can work out how the killer got in. As the heroes hunt for the murderer, a secret about what the Justice League once did comes back to haunt them.",
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/0/9116/1988182-1.jpg',

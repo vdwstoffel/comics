@@ -6,7 +6,7 @@ export const queenInBlack: ReadingList = {
   id: 25,
   slug: 'queen-in-black',
   name: 'Queen in Black',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2026',
   description: 'Hela, the Asgardian goddess of death, has caged Knull and taken his crown. Now the Queen in Black is coming for Earth with an army of symbiote-bonded aliens, and with Thor dead, there are no gods left to stand in her way - except, perhaps, the one she stole it from.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/11/110017/9961107-wwww.jpg',

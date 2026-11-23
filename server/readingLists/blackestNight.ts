@@ -6,7 +6,7 @@ export const blackestNight: ReadingList = {
   id: 21,
   slug: 'blackest-night',
   name: 'Blackest Night',
-  publisher: 'DC Comics',
+  universe: 'DC Comics',
   years: '2009–2010',
   description: 'Black rings are falling from the sky, raising the dead heroes and villains of the DC universe as Black Lanterns, and they have come for the hearts of the living. Hal Jordan has to unite every color of the emotional spectrum, even his worst enemies, before everything goes dark.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/5/56044/1706215-blackest_night_tales_of_the_corps__2009__1a.jpeg',

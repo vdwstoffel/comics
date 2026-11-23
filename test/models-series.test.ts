@@ -115,9 +115,9 @@ test('grouping ignores case differences between series names', () => {
 test('the publisher filter narrows series to matching editions', () => {
   const db = openDb(':memory:')
   seedLibrary(db)
-  const dc = listSeries(db, { publisher: 'DC Comics' })
+  const dc = listSeries(db, { universe: 'DC Comics' })
   expect(dc.map((s) => s.name)).toEqual(['Batman'])
-  const marvel = listSeries(db, { publisher: 'Marvel' })
+  const marvel = listSeries(db, { universe: 'Marvel' })
   expect(marvel.map((s) => s.name)).toEqual(['Amazing Spider-Man', 'Avengers', 'Spider-Man'])
   db.close()
 })

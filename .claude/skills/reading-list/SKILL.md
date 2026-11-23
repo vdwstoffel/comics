@@ -50,7 +50,7 @@ the module. Never type a volume name, number or date into a list by hand.
 
 ```json
 { "id": 2, "slug": "krakoa-era", "name": "Krakoa", "exportName": "krakoaEra",
-  "publisher": "Marvel", "years": "2019–2024", "description": "…",
+  "universe": "Marvel", "years": "2019–2024", "description": "…",
   "phases": [ { "name": "…", "note": "…", "issues": [
     { "cv": 123456, "extra": false, "series": "House of X", "number": "1" } ] } ] }
 ```
@@ -59,6 +59,8 @@ the module. Never type a volume name, number or date into a list by hand.
   someone pick the story up: the premise and what is at stake, two or three sentences, and
   nothing past the opening issue. Not who wrote it or which series it runs through - the
   user asked for "a preview of some sorts", and for the story not to be told.
+- `universe`: the shelf tab the list sits under - "Marvel", "DC Comics", or "Star Wars" for
+  a Star Wars story, even though Comic Vine's publisher for it is Marvel.
 - A split phase has `"sections": [{ "name", "note", "issues" }]` in place of `"issues"`.
 - `id`: the next unused one. **Never reuse an id** - follows and the saved length key on it.
 - `series` and `number` are only checked against Comic Vine; leave them in, they catch

@@ -1,4 +1,5 @@
 import { deriveSeriesName, seriesMatchKey, withoutSubtitle } from '../lib/seriesName.js'
+import { EDITION_UNIVERSE_SQL, universeOf } from '../lib/universe.js'
 import { removeFollowsForEdition } from './follows.js'
 import type { FilterState } from './progress.js'
 import type { Db, Edition, RunPart } from '../types.js'
@@ -21,6 +22,7 @@ interface EditionRow {
   collects_checked_at: string | null
   collects_proposal: string | null
   limited: number
+  universe_pick: string | null
   cv_parts: string | null
   cv_parts_declined: string | null
   cv_parts_checked_at: string | null
@@ -66,6 +68,9 @@ function toEdition(row: EditionRow | undefined): Edition | undefined {
     collectsCheckedAt: row.collects_checked_at ?? null,
     collectsProposal: row.collects_proposal ?? null,
     limited: !!row.limited,
+    universe: universeOf(row.universe_pick, row.cv_name, row.name, row.publisher),
+    universePick: row.universe_pick ?? null,
+    universeAuto: universeOf(null, row.cv_name, row.name, row.publisher),
     cvParts: listColumn(row.cv_parts, isRunPart),
     cvPartsDeclined: listColumn(row.cv_parts_declined, isVolumeId),
     cvPartsCheckedAt: row.cv_parts_checked_at ?? null,
@@ -164,19 +169,26 @@ export const BOOK_STATE_SQL: Record<FilterState, string> = {
 }
 
 export interface EditionFilter {
-  publisher?: string
+  universe?: string
   readState?: FilterState
 }
 
-function buildEditionFilter({ publisher, readState }: EditionFilter): {
+/** The rail's universe filter as a WHERE clause; `__unknown__` is the runs with none. */
+export function universeClause(universe: string | undefined): { sql: string; params: unknown[] } | null {
+  if (universe === '__unknown__') return { sql: `${EDITION_UNIVERSE_SQL} IS NULL`, params: [] }
+  if (universe) return { sql: `${EDITION_UNIVERSE_SQL} = ?`, params: [universe] }
+  return null
+}
+
+function buildEditionFilter({ universe, readState }: EditionFilter): {
   where: string
   params: unknown[]
 } {
   const clauses: string[] = []
   const params: unknown[] = []
 
-  if (publisher === '__unknown__') clauses.push('e.publisher IS NULL')
-  else if (publisher) { clauses.push('e.publisher = ?'); params.push(publisher) }
+  const byUniverse = universeClause(universe)
+  if (byUniverse) { clauses.push(byUniverse.sql); params.push(...byUniverse.params) }
 
   if (readState && READ_STATE_SQL[readState]) clauses.push(READ_STATE_SQL[readState])
 
@@ -217,18 +229,19 @@ export function listReadStates(db: Db): ReadStateFacet[] {
   }))
 }
 
-export interface PublisherFacet {
+export interface UniverseFacet {
   name: string
   count: number
 }
 
-export function listPublishers(db: Db): PublisherFacet[] {
+/** Runs per universe, for the rail. A run with none is counted by what is left over. */
+export function listUniverses(db: Db): UniverseFacet[] {
   return (db
-    .prepare(`SELECT publisher AS name, COUNT(*) AS count
-              FROM edition
-              WHERE publisher IS NOT NULL
-              GROUP BY publisher
-              ORDER BY publisher COLLATE NOCASE`)
+    .prepare(`SELECT universe AS name, COUNT(*) AS count
+              FROM (SELECT ${EDITION_UNIVERSE_SQL} AS universe FROM edition e)
+              WHERE universe IS NOT NULL
+              GROUP BY universe
+              ORDER BY universe COLLATE NOCASE`)
     .all() as Array<{ name: string; count: number }>)
 }
 
@@ -236,9 +249,9 @@ export function listPublishers(db: Db): PublisherFacet[] {
 // Name changes must go through renameEdition() in services/library.ts, which also
 // moves the files on disk and updates the `folder` column. Updating `name` directly
 // here will leave files in the old folder and break the path invariant.
-const EDITION_FIELDS: Record<string, string> = { publisher: 'publisher', summary: 'summary', comicvineId: 'comicvine_id', name: 'name', seriesName: 'series_name', cvName: 'cv_name', cvStartYear: 'cv_start_year', cvSiteUrl: 'cv_site_url', collectsVolumeId: 'collects_volume_id', collectsCvName: 'collects_cv_name', collectsCvStartYear: 'collects_cv_start_year', collectsCvSiteUrl: 'collects_cv_site_url', collectsCheckedAt: 'collects_checked_at', collectsProposal: 'collects_proposal', limited: 'limited', cvParts: 'cv_parts', cvPartsDeclined: 'cv_parts_declined', cvPartsCheckedAt: 'cv_parts_checked_at', cvPartsProposal: 'cv_parts_proposal', cvAnnuals: 'cv_annuals', cvAnnualsCheckedAt: 'cv_annuals_checked_at' }
+const EDITION_FIELDS: Record<string, string> = { publisher: 'publisher', summary: 'summary', comicvineId: 'comicvine_id', name: 'name', seriesName: 'series_name', cvName: 'cv_name', cvStartYear: 'cv_start_year', cvSiteUrl: 'cv_site_url', collectsVolumeId: 'collects_volume_id', collectsCvName: 'collects_cv_name', collectsCvStartYear: 'collects_cv_start_year', collectsCvSiteUrl: 'collects_cv_site_url', collectsCheckedAt: 'collects_checked_at', collectsProposal: 'collects_proposal', limited: 'limited', universePick: 'universe_pick', cvParts: 'cv_parts', cvPartsDeclined: 'cv_parts_declined', cvPartsCheckedAt: 'cv_parts_checked_at', cvPartsProposal: 'cv_parts_proposal', cvAnnuals: 'cv_annuals', cvAnnualsCheckedAt: 'cv_annuals_checked_at' }
 
-export type EditionUpdate = Partial<Pick<Edition, 'publisher' | 'summary' | 'comicvineId' | 'name' | 'seriesName' | 'cvName' | 'cvStartYear' | 'cvSiteUrl' | 'collectsVolumeId' | 'collectsCvName' | 'collectsCvStartYear' | 'collectsCvSiteUrl' | 'collectsCheckedAt' | 'collectsProposal' | 'limited' | 'cvParts' | 'cvPartsDeclined' | 'cvPartsCheckedAt' | 'cvPartsProposal' | 'cvAnnuals' | 'cvAnnualsCheckedAt'>>
+export type EditionUpdate = Partial<Pick<Edition, 'publisher' | 'summary' | 'comicvineId' | 'name' | 'seriesName' | 'cvName' | 'cvStartYear' | 'cvSiteUrl' | 'collectsVolumeId' | 'collectsCvName' | 'collectsCvStartYear' | 'collectsCvSiteUrl' | 'collectsCheckedAt' | 'collectsProposal' | 'limited' | 'universePick' | 'cvParts' | 'cvPartsDeclined' | 'cvPartsCheckedAt' | 'cvPartsProposal' | 'cvAnnuals' | 'cvAnnualsCheckedAt'>>
 
 export const EDITION_UPDATABLE_FIELDS = Object.keys(EDITION_FIELDS) as (keyof EditionUpdate)[]
 

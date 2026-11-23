@@ -52,8 +52,8 @@ test('GET /api/series groups the editions of one series together', async () => {
   expect(asm.bookCount).toBe(5)
 })
 
-test('GET /api/series honours the publisher filter', async () => {
-  const { series } = (await get('/api/series?publisher=DC%20Comics')).json()
+test('GET /api/series honours the universe filter', async () => {
+  const { series } = (await get('/api/series?universe=DC%20Comics')).json()
   expect(series.map((s: { name: string }) => s.name)).toEqual(['Batman'])
 })
 

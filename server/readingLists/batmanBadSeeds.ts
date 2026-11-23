@@ -6,7 +6,7 @@ export const batmanBadSeeds: ReadingList = {
   id: 26,
   slug: 'batman-bad-seeds',
   name: 'Batman: Bad Seeds',
-  publisher: 'DC Comics',
+  universe: 'DC Comics',
   years: '2026',
   description: 'Poison Ivy is the mayor of Gotham, and Vandal Savage is at war with the Bat-family. Then, in a single night, the city starts turning green, and soon no one in it will be able to breathe. Batman and his family have until sunrise.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/11/110017/10004102-wwww.jpg',

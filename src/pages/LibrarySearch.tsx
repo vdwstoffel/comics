@@ -67,14 +67,14 @@ function creditLines(group: SeriesGroup): string[] {
 }
 
 export default function LibrarySearch() {
-  // The query, the read state and the publisher all live in the url: a reload keeps the
+  // The query, the read state and the universe all live in the url: a reload keeps the
   // results and a link reproduces them.
   const [params, setParams] = useSearchParams()
   const q = (params.get('q') ?? '').trim()
   // Neither filter is inherited from the shelf you came from. A search is a question about
   // the whole library, so narrowing it is something you ask for here.
   const status = statusFrom(params)
-  const publisher = params.get('publisher')
+  const universe = params.get('universe')
   useDocumentTitle(q || 'Search')
   const [openSeries, setOpenSeries] = useState<string | null>(null)
   const [allCharacters, setAllCharacters] = useState(false)
@@ -83,18 +83,18 @@ export default function LibrarySearch() {
   const back = useBackOrigin(`Results for "${q}"`)
 
   const results = useQuery({
-    queryKey: ['library-search', q, status, publisher],
-    queryFn: () => api.searchLibrary({ q, readState: status ?? undefined, publisher }),
+    queryKey: ['library-search', q, status, universe],
+    queryFn: () => api.searchLibrary({ q, readState: status ?? undefined, universe }),
     enabled: q !== '',
   })
 
   // Rebuilt from the parts rather than patched, so a filter can never outlive the query it
   // was pressed against, and an empty one does not leave `?status=` behind.
-  const refine = (next: { status?: string | null; publisher?: string | null }) => {
-    const merged = { status, publisher, ...next }
+  const refine = (next: { status?: string | null; universe?: string | null }) => {
+    const merged = { status, universe, ...next }
     const out: Record<string, string> = { q }
     if (merged.status) out.status = merged.status
-    if (merged.publisher) out.publisher = merged.publisher
+    if (merged.universe) out.universe = merged.universe
     setParams(out)
   }
 
@@ -120,9 +120,9 @@ export default function LibrarySearch() {
   return (
     <>
       <LibraryRail
-        activePublisher={publisher}
+        activeUniverse={universe}
         activeStatus={status}
-        onPublisher={(key) => refine({ publisher: key })}
+        onUniverse={(key) => refine({ universe: key })}
         onStatus={(key) => refine({ status: key })}
         includeRead
       />

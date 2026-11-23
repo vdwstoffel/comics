@@ -297,7 +297,7 @@ export default function ReadingList() {
     <Shell back={back}>
       <h1 className="page-title">{list.name}</h1>
       <p className="arc-detail__meta">
-        {[list.publisher, list.years, `${owned} of ${run.length} in your library`, `${read} read`]
+        {[list.universe, list.years, `${owned} of ${run.length} in your library`, `${read} read`]
           .filter(Boolean).join(' · ')}
       </p>
       {list.description && <p className="arc-detail__deck">{list.description}</p>}

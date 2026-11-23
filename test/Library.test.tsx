@@ -16,7 +16,7 @@ function makeFetch(routes: Record<string, unknown>) {
 
 beforeEach(() => {
   globalThis.fetch = makeFetch({
-    '/api/publishers': { publishers: [] },
+    '/api/universes': { universes: [] },
     '/api/series': { series: [{ name: 'Batman', bookCount: 3, editions: [{ id: 1, name: 'Batman', bookCount: 3 }] }] },
     '/api/editions': { editions: [{ id: 1, name: 'Batman', bookCount: 3 }] },
   })
@@ -39,31 +39,49 @@ test('Library renders series tiles from the API', async () => {
   expect(screen.getByText(/3/)).toBeInTheDocument()
 })
 
-test('Library shows publisher sidebar items when publishers exist', async () => {
+test('Library shows universe sidebar items when universes exist', async () => {
   globalThis.fetch = makeFetch({
-    '/api/publishers': { publishers: [{ name: 'DC', count: 2 }, { name: 'Marvel', count: 1 }] },
+    '/api/universes': { universes: [{ name: 'DC', count: 2 }, { name: 'Marvel', count: 1 }] },
     '/api/series': { series: [{ name: 'Batman', bookCount: 2, editions: [{ id: 1, name: 'Batman', bookCount: 2 }] }] },
     '/api/editions': { editions: [{ id: 1, name: 'Batman', bookCount: 2 }] },
   })
 
   renderWithProviders(<Library />)
 
-  expect(await screen.findByText('Publishers')).toBeInTheDocument()
+  expect(await screen.findByText('Universes')).toBeInTheDocument()
   expect(await screen.findByRole('button', { name: /DC/ })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /Marvel/ })).toBeInTheDocument()
-  // Each rail has its own All, so scope the assertion to the publisher one.
-  const publishers = screen.getByRole('complementary', { name: 'Publishers' })
-  expect(within(publishers).getByText('All')).toBeInTheDocument()
+  // Nothing selected is already all of them; neither rail spends a row saying so.
+  expect(screen.queryByText('All')).not.toBeInTheDocument()
 })
 
-test('Library filters series when a publisher is clicked', async () => {
+// One universe is always on: there is no "all" to go back to.
+test('clicking the selected universe keeps it', async () => {
+  statusFetch()
+  renderWithProviders(<Library />)
+
+  const marvel = await screen.findByRole('button', { name: /Marvel/ })
+  await waitFor(() => expect(marvel).toHaveAttribute('aria-pressed', 'true'))
+  fireEvent.click(marvel)
+  await waitFor(() => expect(gridCalls().length).toBeGreaterThan(0))
+  expect(gridCalls().every((c) => c.includes('universe=Marvel'))).toBe(true)
+  expect(marvel).toHaveAttribute('aria-pressed', 'true')
+})
+
+function universesFetch(defaultUniverse: string | null = null) {
   const fetchMock = vi.fn(async (url: string) => {
     const urlStr = String(url)
-    if (urlStr.includes('/api/publishers')) {
-      return { ok: true, json: async () => ({ publishers: [{ name: 'Marvel', count: 1 }] }) }
+    if (urlStr.includes('/api/settings')) {
+      return { ok: true, json: async () => ({ defaultUniverse }) }
     }
-    if (urlStr.includes('/api/series') && urlStr.includes('publisher=Marvel')) {
+    if (urlStr.includes('/api/universes')) {
+      return { ok: true, json: async () => ({ universes: [{ name: 'DC Comics', count: 2 }, { name: 'Marvel', count: 1 }] }) }
+    }
+    if (urlStr.includes('/api/series') && urlStr.includes('universe=Marvel')) {
       return { ok: true, json: async () => ({ series: [{ name: 'X-Men', bookCount: 5, editions: [{ id: 2, name: 'X-Men', bookCount: 5 }] }] }) }
+    }
+    if (urlStr.includes('/api/series') && urlStr.includes('universe=DC')) {
+      return { ok: true, json: async () => ({ series: [{ name: 'Batman', bookCount: 3, editions: [{ id: 1, name: 'Batman', bookCount: 3 }] }] }) }
     }
     if (urlStr.includes('/api/series')) {
       return { ok: true, json: async () => ({ series: [{ name: 'Batman', bookCount: 3, editions: [{ id: 1, name: 'Batman', bookCount: 3 }] }, { name: 'X-Men', bookCount: 5, editions: [{ id: 2, name: 'X-Men', bookCount: 5 }] }] }) }
@@ -72,19 +90,40 @@ test('Library filters series when a publisher is clicked', async () => {
       return { ok: true, json: async () => ({ editions: [{ id: 1, name: 'Batman', bookCount: 3 }, { id: 2, name: 'X-Men', bookCount: 5 }] }) }
     }
     return { ok: true, json: async () => ({}) }
-  }) as unknown as typeof fetch
-  globalThis.fetch = fetchMock
+  })
+  globalThis.fetch = fetchMock as unknown as typeof fetch
+  return fetchMock
+}
 
+const seriesUrls = (fetchMock: ReturnType<typeof universesFetch>) =>
+  fetchMock.mock.calls.map(([u]) => String(u)).filter((u) => u.includes('/api/series'))
+
+test('with no default chosen, the library opens on the universe with the most runs', async () => {
+  const fetchMock = universesFetch()
   renderWithProviders(<Library />)
 
-  // Initially shows every series plus the publisher sidebar
   expect(await screen.findByText('Batman')).toBeInTheDocument()
-  expect(await screen.findByRole('button', { name: /Marvel/ })).toBeInTheDocument()
+  expect(screen.queryByText('X-Men')).not.toBeInTheDocument()
+  // Never every comic first, then narrowed: the shelf waits to know its universe.
+  expect(seriesUrls(fetchMock).every((u) => u.includes('universe='))).toBe(true)
+})
 
-  // Click on "Marvel" publisher filter
+test('the library opens on the default universe from Settings', async () => {
+  universesFetch('Marvel')
+  renderWithProviders(<Library />)
+
+  expect(await screen.findByText('X-Men')).toBeInTheDocument()
+  expect(screen.queryByText('Batman')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Marvel/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('Library filters series when a universe is clicked', async () => {
+  universesFetch()
+  renderWithProviders(<Library />)
+
+  expect(await screen.findByText('Batman')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /Marvel/ }))
 
-  // After filtering, Batman should disappear and X-Men should appear
   await waitFor(() => {
     expect(screen.queryByText('Batman')).not.toBeInTheDocument()
     expect(screen.getByText('X-Men')).toBeInTheDocument()
@@ -108,7 +147,7 @@ const BATMAN_SERIES = {
 function seriesFetch(series: unknown[]) {
   return makeFetch({
     '/api/series': { series },
-    '/api/publishers': { publishers: [] },
+    '/api/universes': { universes: [] },
     '/api/editions': { editions: [] },
   })
 }
@@ -198,7 +237,7 @@ function statusFetch(series: unknown[] = [ASM_SERIES]) {
       u.includes('/api/read-states') ? READ_STATES
         : u.includes('/api/books') ? { books: shelved(LIBRARY_BOOKS) }
         : u.includes('/api/series') ? { series }
-          : u.includes('/api/publishers') ? { publishers: [{ name: 'Marvel', count: 3 }] }
+          : u.includes('/api/universes') ? { universes: [{ name: 'Marvel', count: 3 }, { name: 'DC Comics', count: 1 }] }
               : { editions: [] }
     return { ok: true, json: async () => body }
   }) as unknown as typeof fetch
@@ -283,7 +322,7 @@ test('a status with nothing in it says so rather than showing a blank grid', asy
       u.includes('/api/read-states') ? READ_STATES
         : u.includes('/api/books') ? { books: [] }
         : u.includes('/api/series') ? { series: [ASM_SERIES] }
-        : u.includes('/api/publishers') ? { publishers: [] }
+        : u.includes('/api/universes') ? { universes: [] }
         : { editions: [] }
     return { ok: true, json: async () => body }
   }) as unknown as typeof fetch
@@ -294,38 +333,49 @@ test('a status with nothing in it says so rather than showing a blank grid', asy
   expect(await screen.findByText(/nothing unread/i)).toBeInTheDocument()
 })
 
-test('choosing a status clears the publisher filter', async () => {
+// Layers, not alternatives: Unread narrows the universe you are in.
+test('Unread narrows the universe you are in', async () => {
   statusFetch()
   renderWithProviders(<Library />)
 
-  fireEvent.click(await screen.findByRole('button', { name: /Marvel/ }))
-  await waitFor(() => expect(gridCalls().some((c) => c.includes('publisher=Marvel'))).toBe(true))
-
-  // A status now fetches comics rather than series, so the call to inspect changed;
-  // what it proves — that the publisher was cleared — has not.
+  await waitFor(() => expect(gridCalls().some((c) => c.includes('universe=Marvel'))).toBe(true))
   fireEvent.click(screen.getByRole('button', { name: /Unread/ }))
   await waitFor(() => {
     const bookCalls = calls.filter((c) => c.includes('/api/books?'))
     expect(bookCalls.length).toBeGreaterThan(0)
     const last = bookCalls[bookCalls.length - 1]
     expect(last).toContain('readState=unread')
-    expect(last).not.toContain('publisher=')
+    expect(last).toContain('universe=Marvel')
   })
+  expect(screen.getByRole('button', { name: /Marvel/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('choosing a publisher clears the status filter', async () => {
+test('choosing another universe keeps Unread on', async () => {
   statusFetch()
   renderWithProviders(<Library />)
 
   fireEvent.click(await screen.findByRole('button', { name: /Unread/ }))
-  await waitFor(() => expect(calls.some((c) => c.includes('/api/books?') && c.includes('readState=unread'))).toBe(true))
-
-  fireEvent.click(screen.getByRole('button', { name: /Marvel/ }))
+  fireEvent.click(await screen.findByRole('button', { name: /DC Comics/ }))
   await waitFor(() => {
-    const last = gridCalls()[gridCalls().length - 1]
-    expect(last).toContain('publisher=Marvel')
-    expect(last).not.toContain('readState=')
+    const bookCalls = calls.filter((c) => c.includes('/api/books?'))
+    const last = bookCalls[bookCalls.length - 1]
+    expect(last).toContain('readState=unread')
+    expect(last).toContain('universe=DC+Comics')
   })
+})
+
+test('clicking Unread again goes back to the universe\'s series', async () => {
+  statusFetch()
+  renderWithProviders(<Library />)
+
+  const unread = await screen.findByRole('button', { name: /Unread/ })
+  fireEvent.click(unread)
+  await waitFor(() => expect(unread).toHaveAttribute('aria-pressed', 'true'))
+  const before = gridCalls().length
+  fireEvent.click(unread)
+  await waitFor(() => expect(gridCalls().length).toBeGreaterThan(before))
+  expect(gridCalls()[gridCalls().length - 1]).toContain('universe=Marvel')
+  expect(unread).toHaveAttribute('aria-pressed', 'false')
 })
 
 // Both of these asserted that an active status rode along a series tile's link. A status
@@ -364,7 +414,7 @@ test('choosing a status puts it in the url', async () => {
 // --- story arcs rail --------------------------------------------------------
 
 const ARC_ROUTES = {
-  '/api/publishers': { publishers: [] },
+  '/api/universes': { universes: [] },
   '/api/series': { series: [] },
   '/api/editions': { editions: [] },
   '/api/arcs': { arcs: [{ name: 'Death Spiral', owned: 3 }, { name: 'Court of Owls', owned: 1 }] },
@@ -399,7 +449,7 @@ test('the Story Arcs entry carries no tally', async () => {
 test('the Story Arcs entry stays out of the way when there are no arcs', async () => {
   globalThis.fetch = makeFetch({ ...ARC_ROUTES, '/api/arcs': { arcs: [] } })
   renderWithProviders(<Library />)
-  await screen.findByLabelText('Publishers')
+  await screen.findByLabelText('Universes')
   expect(screen.queryByLabelText('Story Arcs')).not.toBeInTheDocument()
 })
 
@@ -431,7 +481,7 @@ function groupedFetch(books: unknown[] = GROUPED_BOOKS) {
       u.includes('/api/read-states') ? READ_STATES
         : u.includes('/api/books') ? { books: shelved(books) }
         : u.includes('/api/series') ? { series: [ASM_SERIES] }
-        : u.includes('/api/publishers') ? { publishers: [] }
+        : u.includes('/api/universes') ? { universes: [] }
         : { editions: [] }
     return { ok: true, json: async () => body }
   }) as unknown as typeof fetch

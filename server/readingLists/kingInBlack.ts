@@ -6,7 +6,7 @@ export const kingInBlack: ReadingList = {
   id: 2,
   slug: 'king-in-black',
   name: 'King in Black',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2020–2021',
   description: 'Knull, the god who made the symbiotes, has left a trail of dead worlds across the galaxy, and now he has reached Earth. Eddie Brock has known for years that this day was coming. Nothing he knows is enough.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/6/67663/7678957-01.jpg',

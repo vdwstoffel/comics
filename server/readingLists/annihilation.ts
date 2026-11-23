@@ -6,7 +6,7 @@ export const annihilation: ReadingList = {
   id: 7,
   slug: 'annihilation',
   name: 'Annihilation',
-  publisher: 'Marvel',
+  universe: 'Marvel',
   years: '2006',
   description: 'From the Negative Zone, Annihilus sends a wave of destruction across the universe, and the Nova Corps is wiped out in an hour. The cosmic heroes who are left, a lone Nova among them, have to turn a rout into a war.',
   cover: 'https://comicvine.gamespot.com/a/uploads/scale_medium/0/77/99510-18291-107044-1-drax-the-destroyer.jpg',

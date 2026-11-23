@@ -23,6 +23,7 @@ import SettingsLayout from './pages/settings/SettingsLayout'
 import ComicVineSection from './pages/settings/ComicVineSection'
 import DownloadsSection from './pages/settings/DownloadsSection'
 import ReadingSection from './pages/settings/ReadingSection'
+import HomeSection from './pages/settings/HomeSection'
 import MissingMetadataSection from './pages/settings/MissingMetadataSection'
 import DownloadBar from './components/DownloadBar'
 
@@ -208,6 +209,7 @@ export default function App() {
         <Route path="comic-vine" element={<ComicVineSection />} />
         <Route path="downloads" element={<DownloadsSection />} />
         <Route path="reading" element={<ReadingSection />} />
+        <Route path="home" element={<HomeSection />} />
         <Route path="metadata" element={<MissingMetadataSection />} />
       </Route>
     </Routes>

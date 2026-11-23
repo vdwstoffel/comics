@@ -593,7 +593,8 @@ img {
 }
 
 /* 44px so it is a real target on the tablet this app was built for. */
-.settings__field input {
+.settings__field input,
+.settings__field textarea {
   min-height: 44px;
   min-width: 22rem;
   max-width: 100%;
@@ -604,7 +605,15 @@ img {
   border-radius: 6px;
 }
 
-.settings__concurrency {
+.settings__field textarea {
+  padding: 8px 10px;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.settings__concurrency,
+.settings__choice {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -632,7 +641,8 @@ img {
 }
 
 /* 44px so it is a real target on the tablet this page was built for. */
-.settings__concurrency select {
+.settings__concurrency select,
+.settings__choice select {
   min-height: 44px;
   padding: 0 10px;
   color: var(--text);
@@ -2632,7 +2642,8 @@ textarea.input:hover:not(:focus) {
   letter-spacing: 0.04em;
 }
 
-.modal-field input {
+.modal-field input,
+.modal-field select {
   width: 100%;
   background: var(--elevated);
   border: 1px solid var(--border);
@@ -2644,7 +2655,8 @@ textarea.input:hover:not(:focus) {
   transition: border-color 0.15s ease;
 }
 
-.modal-field input:focus {
+.modal-field input:focus,
+.modal-field select:focus {
   outline: none;
   border-color: var(--accent);
 }

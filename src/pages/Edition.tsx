@@ -263,10 +263,28 @@ export default function Edition() {
     },
   })
 
-  const handleSave = async ({ name, seriesName, limited }: { name: string; seriesName: string; limited: boolean }) => {
+  const setUniverse = useMutation({
+    mutationFn: (universe: string | null) => api.setEditionUniverse(id!, universe),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['edition'] })
+      qc.invalidateQueries({ queryKey: ['editions'] })
+      qc.invalidateQueries({ queryKey: ['universes'] })
+      qc.invalidateQueries({ queryKey: ['series'] })
+    },
+  })
+
+  // What the dialog offers: every universe the rail lists.
+  const { data: universesData } = useQuery({
+    queryKey: ['universes'], queryFn: api.getUniverses, enabled: editing,
+  })
+
+  const handleSave = async ({ name, seriesName, limited, universe }: {
+    name: string; seriesName: string; limited: boolean; universe: string | null
+  }) => {
     // Only send what actually changed: a rename also moves files on disk.
     if (seriesName !== (data?.edition.seriesName ?? '')) await setSeries.mutateAsync(seriesName)
     if (limited !== (data?.edition.limited ?? false)) await setLimited.mutateAsync(limited)
+    if (universe !== (data?.edition.universePick ?? null)) await setUniverse.mutateAsync(universe)
     if (name !== data?.edition.name) {
       rename.mutate(name)
       return
@@ -517,11 +535,15 @@ export default function Edition() {
           name={data.edition.name}
           seriesName={data.edition.seriesName ?? null}
           limited={data.edition.limited ?? false}
-          saving={rename.isPending || setSeries.isPending || setLimited.isPending}
+          universe={data.edition.universe ?? null}
+          universeAuto={data.edition.universeAuto ?? null}
+          universes={(universesData?.universes ?? []).map((u) => u.name)}
+          saving={rename.isPending || setSeries.isPending || setLimited.isPending || setUniverse.isPending}
           error={
             rename.isError ? `Rename failed: ${rename.error?.message}`
               : setSeries.isError ? `Could not change series: ${setSeries.error?.message}`
-                : null
+                : setUniverse.isError ? `Could not change universe: ${setUniverse.error?.message}`
+                  : null
           }
           onSave={handleSave}
           onClose={() => setEditing(false)}
