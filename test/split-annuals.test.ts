@@ -38,6 +38,34 @@ test('a name that only contains the word annual stays in the run', () => {
   expect(splitAnnuals([run])).toEqual({ runs: [run], annuals: [] })
 })
 
+// Marvel titled Amazing Spider-Man's annuals of 1995-2001 by their year, and Comic Vine
+// gives each a volume of its own: they arrive as one-issue editions with no "Annual" in them.
+test('an annual titled by the year it came out is an annual', () => {
+  const annuals = [
+    ed("The Amazing Spider-Man '96 (1996)", 1),
+    ed("The Amazing Spider-Man '97 (1997)", 2),
+    ed("Spider-Man '98 (1998)", 3),
+    ed('The Amazing Spider-Man 1999 (1999)', 4),
+  ]
+  const run = ed('The Amazing Spider-Man (1963)', 5)
+
+  expect(splitAnnuals([run, ...annuals])).toEqual({ runs: [run], annuals })
+  expect(annualYear("The Amazing Spider-Man '96 (1996)")).toBe('1996')
+})
+
+// The year in the title has to be the year the volume began. A run named for a year it
+// does not come from is a run.
+test('a run with a year in its name stays in the run', () => {
+  const runs = [
+    ed("X-Men '97 (2024)", 1),
+    ed('Spider-Man 2099 (1992)', 2),
+    ed("Batman '66 (2013)", 3),
+    ed('Marvel 1602 (2003)', 4),
+  ]
+
+  expect(splitAnnuals(runs)).toEqual({ runs, annuals: [] })
+})
+
 test('the order of each list is the order they came in', () => {
   const a = ed('Venom Annual (2026)', 1)
   const b = ed('Venom (2025)', 2)

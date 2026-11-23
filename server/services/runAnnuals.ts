@@ -1,8 +1,8 @@
 import { cacheVolumeSearch, getCachedVolumeSearch } from '../models/volumeSearch.js'
 import { getCachedVolumeIssues } from '../models/volumeIssues.js'
-import { getEditionByComicvineId, updateEdition } from '../models/editions.js'
+import { getEditionByComicvineId, listEditions, updateEdition } from '../models/editions.js'
 import { readVolumeIssues, volumeIssuesOrThrow } from './runParts.js'
-import { annualQuery, annualCandidates, annualIssuesInRun, isAnnualName } from '../lib/runAnnuals.js'
+import { annualQuery, annualCandidates, annualIssuesInRun, isAnnualName, isYearTitled } from '../lib/runAnnuals.js'
 import type { RunIssue } from '../lib/runParts.js'
 import type { ComicVineClient, CvVolumeIssue } from '../lib/comicvine.js'
 import type { Db, Edition, RunPart } from '../types.js'
@@ -13,7 +13,8 @@ type Cv = Pick<ComicVineClient, 'searchVolumes' | 'listVolumeIssues'>
 const ANNUALS_RECHECK_MS = 7 * 24 * 60 * 60 * 1000
 
 /**
- * The volumes holding this run's annuals, from a Comic Vine search for "<run> Annual".
+ * The volumes holding this run's annuals, from a Comic Vine search for "<run> Annual" -
+ * and, for the annuals titled by their year, from the library.
  *
  * A volume counts when its name is the run's plus "Annual", its publisher agrees, and at
  * least one of its issues came out while the run did. Throws when Comic Vine cannot be
@@ -42,7 +43,30 @@ export async function findAnnualVolumes(db: Db, cv: Cv, edition: Edition, run: C
       siteUrl: volume.siteUrl ?? null,
     })
   }
+
+  // The annuals titled by their year are found in the library instead: no search for
+  // "<run> Annual" returns "The Amazing Spider-Man '96". One you have, filed under this
+  // run's series and dated while the run was out, is this run's annual too.
+  for (const other of listEditions(db)) {
+    if (other.id === edition.id || other.comicvineId == null || !other.cvName) continue
+    if (!isYearTitled(other.cvName, other.cvStartYear) || !sameSeries(other, edition)) continue
+    if (found.some((f) => f.volumeId === other.comicvineId)) continue
+    const issues = await volumeIssuesOrThrow(db, cv, other.comicvineId)
+    if (annualIssuesInRun(run, issues).length === 0) continue
+    found.push({
+      volumeId: other.comicvineId,
+      name: other.cvName,
+      startYear: other.cvStartYear,
+      siteUrl: other.cvSiteUrl ?? null,
+    })
+  }
   return found
+}
+
+/** Filed under the same series, however the two names are cased or spaced. */
+function sameSeries(a: Edition, b: Edition): boolean {
+  const key = (e: Edition) => (e.seriesName ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+  return key(a) !== '' && key(a) === key(b)
 }
 
 /**

@@ -173,3 +173,40 @@ test('the series page leaves out an annual its run has taken in, and keeps one i
   expect(batman.editions).toHaveLength(3)
   await app.close(); db.close()
 })
+
+// Marvel titled Amazing Spider-Man's annuals of 1995-2001 by their year, and Comic Vine
+// gives each a volume of its own, which no search for "<run> Annual" returns. Here,
+// Batman stands in for the run: the annual is one you have, filed under its series.
+test('an annual titled by its year, filed under the run\'s series, is taken into the run', async () => {
+  const db = openDb(':memory:')
+  const run = seedBatman(db)
+  const annual = (name: string, volumeId: number, startYear: number, seriesName: string, coverDate: string) => {
+    const e = upsertEdition(db, { name: `${name} (${startYear})`, folder: `Batman/${name}`, seriesName })
+    updateEdition(db, e.id, { comicvineId: volumeId, cvName: name, cvStartYear: startYear })
+    insertBook(db, { editionId: e.id, filePath: `Batman/${name}/1.cbz`, pageCount: 40, fileSize: 1 })
+    cacheVolumeIssues(db, volumeId, [{ id: volumeId * 10, number: '1', coverDate }])
+    return e
+  }
+  annual("Batman '13", 7013, 2013, 'Batman', '2013-08-01')
+  // Not titled by the year it began: a run of its own that happens to carry a year.
+  annual("Batman '66", 7066, 2013, 'Batman', '2013-09-01')
+  // Titled by its year, but filed under another series.
+  annual("Superman '13", 7113, 2013, 'Superman', '2013-08-01')
+  // Titled by its year, but out decades before the run.
+  annual('Batman 1989', 7089, 1989, 'Batman', '1989-06-01')
+  stubCv()
+  const app = await server(db)
+
+  const body = (await app.inject({ url: `/api/editions/${run.id}/issues` })).json()
+
+  expect(getEdition(db, run.id)?.cvAnnuals.map((a) => a.volumeId)).toEqual([49197, 7013])
+  // Where it came out, between #10 and #22 - and on the page it is called by its year.
+  const at = body.issues.findIndex((i: Issue) => i.id === 70130)
+  expect(body.issues[at - 1].number).toBe('10')
+  expect(body.issues[at]).toMatchObject({ annual: true, volumeName: "Batman '13" })
+  // ...and off the series page, as the run's other annuals are.
+  const batman = listSeries(db).find((s) => s.name === 'Batman')!
+  expect(batman.shelves.map((s) => s.name)).not.toContain("Batman '13 (2013)")
+  expect(batman.shelves.map((s) => s.name)).toContain("Batman '66 (2013)")
+  await app.close(); db.close()
+})

@@ -5,7 +5,11 @@ import type { ApiBook, ApiVolumeIssue } from '../api'
  * run's annuals. Never a bare number for an annual - it sits among the run's own issues,
  * and "#1" there reads as the run's #1.
  */
-export function runIssueLabel(issue: Pick<ApiVolumeIssue, 'number' | 'annual'>): string {
+export function runIssueLabel(issue: Pick<ApiVolumeIssue, 'number' | 'annual' | 'volumeName'>): string {
+  // An annual titled by its year is called by it: "The Amazing Spider-Man '96" is #1 of a
+  // volume of its own, and "Annual #1" would say the same as the first annual of 1964.
+  const year = issue.annual ? /\s('\d{2}|\d{4})\s*$/.exec(issue.volumeName ?? '')?.[1] : undefined
+  if (year) return `Annual ${year}`
   return `${issue.annual ? 'Annual ' : ''}#${issue.number ?? '?'}`
 }
 

@@ -31,6 +31,23 @@ export function isAnnualName(name: string): boolean {
   return /\s+annuals?(\s*\(\d{4}\))?\s*$/i.test(name)
 }
 
+/**
+ * Whether a volume is an annual titled by the year it came out: "The Amazing Spider-Man
+ * '96", "Spider-Man '98", "The Amazing Spider-Man 1999". Marvel named Amazing Spider-Man's
+ * annuals of 1995-2001 that way instead of numbering them, and Comic Vine gives each a
+ * volume of its own - which no search for "<run> Annual" finds.
+ *
+ * The title's year has to be the year the volume began, which keeps out a run with a year
+ * in its name: X-Men '97 began in 2024, Spider-Man 2099 in 1992. The client's copy, which
+ * reads an edition's name with its year after it, is in `src/lib/annuals.ts`.
+ */
+export function isYearTitled(name: string, startYear: number | null | undefined): boolean {
+  if (startYear == null) return false
+  const m = /\s(?:'(\d{2})|(\d{4}))\s*$/.exec(name.trim())
+  if (!m) return false
+  return m[1] != null ? String(startYear).slice(2) === m[1] : String(startYear) === m[2]
+}
+
 /** What Comic Vine is searched for: the run's own name, with "Annual" after it. */
 export function annualQuery(runName: string): string {
   return `${runName.trim()} Annual`

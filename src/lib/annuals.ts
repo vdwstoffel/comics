@@ -15,13 +15,31 @@
 /** Name ends in "Annual" or "Annuals", give or take the year that follows it. */
 const ANNUAL = /\s+annuals?(\s*\(\d{4}\))?\s*$/i
 
+/**
+ * Titled by the year it came out: "The Amazing Spider-Man '96 (1996)", "Spider-Man '98
+ * (1998)", "The Amazing Spider-Man 1999 (1999)". Marvel gave Amazing Spider-Man's annuals
+ * of 1995 to 2001 names instead of numbers, and Comic Vine a volume each, so they arrive
+ * as one-issue editions saying nothing of "Annual".
+ *
+ * The title's year has to be the year the volume began, which is what keeps a run that
+ * has a year in its name out: X-Men '97 began in 2024, Spider-Man 2099 in 1992.
+ */
+const YEAR_TITLED = /\s(?:'(\d{2})|(\d{4}))\s*\((\d{4})\)\s*$/
+
+function isYearTitled(name: string): boolean {
+  const m = YEAR_TITLED.exec(name.trim())
+  if (!m) return false
+  const began = m[3]
+  return m[1] != null ? began.slice(2) === m[1] : began === m[2]
+}
+
 /** Only the field the rule reads, so any edition-shaped thing can be split. */
 interface NamedEdition {
   name: string
 }
 
 export function isAnnual(name: string): boolean {
-  return ANNUAL.test(name)
+  return ANNUAL.test(name) || isYearTitled(name)
 }
 
 /**
