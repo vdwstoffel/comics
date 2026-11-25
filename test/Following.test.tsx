@@ -159,13 +159,30 @@ test('a reading-list follow draws its unread comics as one tile that opens the l
 })
 
 test('a volume follow ignores unread books from another edition', async () => {
-  vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({ books: [{ ...BOOK, editionId: 2 }] })
+  vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({
+    books: [{ ...BOOK, editionId: 2, shelfKey: 'edition:2', shelfEditionId: 2 }],
+  })
   vi.spyOn(api, 'getFollows').mockResolvedValue({
     follows: [{ kind: 'volume', refId: 1, name: 'Iron Man', state: 'caught-up' }],
   })
   show()
   expect(await screen.findByText(/waiting on the next issue/i)).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /Iron Man #6/ })).not.toBeInTheDocument()
+})
+
+// An annual lives in an edition of its own, but the run has taken it in, and the shelf
+// puts it on the run's tile - so does a follow of that run.
+test('a volume follow draws the annual its run has taken in', async () => {
+  vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({
+    books: [{ ...BOOK, id: 40, editionId: 5, editionName: 'Iron Man Annual', number: '1' }],
+  })
+  vi.spyOn(api, 'getFollows').mockResolvedValue({
+    follows: [{ kind: 'volume', refId: 1, name: 'Iron Man', state: 'caught-up' }],
+  })
+  show()
+  const cover = await screen.findByRole('link', { name: 'Iron Man #1' })
+  expect(cover).toHaveAttribute('href', '/read/40')
+  expect(screen.queryByText(/waiting on the next issue/i)).not.toBeInTheDocument()
 })
 
 test('an arc follow ignores unread books that do not carry its arc', async () => {

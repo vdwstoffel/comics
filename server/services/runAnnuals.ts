@@ -2,7 +2,7 @@ import { cacheVolumeSearch, getCachedVolumeSearch } from '../models/volumeSearch
 import { getCachedVolumeIssues } from '../models/volumeIssues.js'
 import { getEditionByComicvineId, listEditions, updateEdition } from '../models/editions.js'
 import { readVolumeIssues, volumeIssuesOrThrow } from './runParts.js'
-import { annualQuery, annualCandidates, annualIssuesInRun, isAnnualName, isYearTitled } from '../lib/runAnnuals.js'
+import { annualQuery, annualCandidates, annualIssuesInRun, isAnnualName, isYearTitled, isYearAnnualOf } from '../lib/runAnnuals.js'
 import type { RunIssue } from '../lib/runParts.js'
 import type { ComicVineClient, CvVolumeIssue } from '../lib/comicvine.js'
 import type { Db, Edition, RunPart } from '../types.js'
@@ -45,11 +45,13 @@ export async function findAnnualVolumes(db: Db, cv: Cv, edition: Edition, run: C
   }
 
   // The annuals titled by their year are found in the library instead: no search for
-  // "<run> Annual" returns "The Amazing Spider-Man '96". One you have, filed under this
-  // run's series and dated while the run was out, is this run's annual too.
+  // "<run> Annual" returns "The Amazing Spider-Man '96", or "Batman 2026 Annual". One you
+  // have, filed under this run's series and dated while the run was out, is this run's
+  // annual too.
   for (const other of listEditions(db)) {
     if (other.id === edition.id || other.comicvineId == null || !other.cvName) continue
-    if (!isYearTitled(other.cvName, other.cvStartYear) || !sameSeries(other, edition)) continue
+    const yearNamed = isYearTitled(other.cvName, other.cvStartYear) || isYearAnnualOf(edition.cvName, other.cvName)
+    if (!yearNamed || !sameSeries(other, edition)) continue
     if (found.some((f) => f.volumeId === other.comicvineId)) continue
     const issues = await volumeIssuesOrThrow(db, cv, other.comicvineId)
     if (annualIssuesInRun(run, issues).length === 0) continue

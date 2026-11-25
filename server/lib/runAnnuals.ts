@@ -65,6 +65,17 @@ export function isAnnualOf(runName: string, volumeName: string): boolean {
 }
 
 /**
+ * Whether a volume is named as this run's annual of a year - "Batman 2026 Annual" for
+ * Batman. DC named Batman (2025)'s annual that way, and Comic Vine's answer to "Batman
+ * Annual" does not include it, so like a year-titled annual it is found in the library.
+ * The run's whole name must lead: "Batman: Bad Seeds 2026 Annual" is not Batman's.
+ */
+export function isYearAnnualOf(runName: string, volumeName: string): boolean {
+  const named = /^(.*) \d{4} annuals?$/.exec(matchKey(volumeName))
+  return named != null && named[1] === matchKey(runName)
+}
+
+/**
  * How many same-named volumes to read. Each one tried costs a Comic Vine read, and a
  * search for "Amazing Spider-Man Annual" offers a new volume for most years since 2015.
  */

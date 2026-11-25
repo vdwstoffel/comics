@@ -8,7 +8,10 @@ import type { ApiBook, ApiVolumeIssue } from '../api'
 export function runIssueLabel(issue: Pick<ApiVolumeIssue, 'number' | 'annual' | 'volumeName'>): string {
   // An annual titled by its year is called by it: "The Amazing Spider-Man '96" is #1 of a
   // volume of its own, and "Annual #1" would say the same as the first annual of 1964.
-  const year = issue.annual ? /\s('\d{2}|\d{4})\s*$/.exec(issue.volumeName ?? '')?.[1] : undefined
+  // "Batman 2026 Annual" is the same, with the year before "Annual".
+  const year = issue.annual
+    ? /\s('\d{2}|\d{4})(?:\s+annuals?)?\s*$/i.exec(issue.volumeName ?? '')?.[1]
+    : undefined
   if (year) return `Annual ${year}`
   return `${issue.annual ? 'Annual ' : ''}#${issue.number ?? '?'}`
 }

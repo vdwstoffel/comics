@@ -210,3 +210,34 @@ test('an annual titled by its year, filed under the run\'s series, is taken into
   expect(batman.shelves.map((s) => s.name)).toContain("Batman '66 (2013)")
   await app.close(); db.close()
 })
+
+// DC named Batman (2025)'s annual "Batman 2026 Annual", and Comic Vine's answer to "Batman
+// Annual" does not include it - so like a year-titled one, it is found among yours.
+test('an annual named for the run and a year, filed under its series, is taken into the run', async () => {
+  const db = openDb(':memory:')
+  const run = seedBatman(db)
+  const annual = (name: string, volumeId: number, seriesName: string, coverDate: string) => {
+    const e = upsertEdition(db, { name: `${name} (2013)`, folder: `Batman/${name}`, seriesName })
+    updateEdition(db, e.id, { comicvineId: volumeId, cvName: name, cvStartYear: 2013 })
+    insertBook(db, { editionId: e.id, filePath: `Batman/${name}/1.cbz`, pageCount: 40, fileSize: 1 })
+    cacheVolumeIssues(db, volumeId, [{ id: volumeId * 10, number: '1', coverDate }])
+    return e
+  }
+  annual('Batman 2013 Annual', 8013, 'Batman', '2013-08-01')
+  // Another title's, though it is filed under Batman and came out while the run did.
+  annual('Batman: Bad Seeds 2013 Annual', 8113, 'Batman', '2013-08-01')
+  // The run's name and a year, but out years after the run ended.
+  annual('Batman 2019 Annual', 8019, 'Batman', '2019-06-01')
+  stubCv()
+  const app = await server(db)
+
+  const body = (await app.inject({ url: `/api/editions/${run.id}/issues` })).json()
+
+  expect(getEdition(db, run.id)?.cvAnnuals.map((a) => a.volumeId)).toEqual([49197, 8013])
+  const at = body.issues.findIndex((i: Issue) => i.id === 80130)
+  expect(body.issues[at - 1].number).toBe('10')
+  const batman = listSeries(db).find((s) => s.name === 'Batman')!
+  expect(batman.shelves.map((s) => s.name)).not.toContain('Batman 2013 Annual (2013)')
+  expect(batman.shelves.map((s) => s.name)).toContain('Batman: Bad Seeds 2013 Annual (2013)')
+  await app.close(); db.close()
+})

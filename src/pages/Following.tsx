@@ -61,9 +61,13 @@ function soonFor(follow: ApiFollow, upcoming: ApiUpcoming | undefined): FollowSo
   }
 }
 
-/** The unread comics this follow holds: its edition's, its arc's, or its reading list's. */
+/**
+ * The unread comics this follow holds: its edition's, its arc's, or its reading list's.
+ * A run's are those the shelf gives its edition, which takes in the annuals it has
+ * claimed - they live in editions of their own, and the Unread shelf draws them with it.
+ */
 function booksFor(follow: ApiFollow, books: ApiLibraryBook[]): ApiLibraryBook[] {
-  if (follow.kind === 'volume') return books.filter((b) => b.editionId === follow.refId)
+  if (follow.kind === 'volume') return books.filter((b) => b.shelfEditionId === follow.refId)
   if (follow.kind === 'arc') return books.filter((b) => b.arcs.includes(follow.name))
   // In the order the list reads rather than the shelf's, so the cover is the next one up.
   const order = new Map((follow.list?.issueIds ?? []).map((id, i) => [id, i]))
