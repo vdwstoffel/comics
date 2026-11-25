@@ -213,6 +213,7 @@ function shelved(books: unknown[]): unknown[] {
       shelfKey: `edition:${book.editionId}`,
       shelfName: book.editionName,
       shelfVolumeId: null,
+      shelfEditionId: book.editionId,
     }
   })
 }

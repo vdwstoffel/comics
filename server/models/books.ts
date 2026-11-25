@@ -1,6 +1,7 @@
 import { BOOK_STATE_SQL, listEditions, universeClause } from './editions.js'
 import { deriveReadState } from './progress.js'
-import { groupIntoShelves } from './shelves.js'
+import { groupIntoShelves, runsByAnnual, runOfAnnual } from './shelves.js'
+import { interleaveByDate } from '../lib/runAnnuals.js'
 import type { FilterState, BookWithProgress } from './progress.js'
 import type { Db, Book } from '../types.js'
 
@@ -99,6 +100,11 @@ export interface LibraryBook extends BookWithProgress {
   shelfName: string
   /** The volume route for the shelf, or null when its edition stands alone. */
   shelfVolumeId: number | null
+  /**
+   * The edition a shelf that stands alone opens on: the comic's own, or for an annual a
+   * run has taken in, the run's. The first comic on a run's shelf can be its annual.
+   */
+  shelfEditionId: number
   /** Null for an edition nobody has given a series to - the shelf falls back to the
    *  volume's own name, which is a decision about tiles rather than about the data. */
   seriesName: string | null
@@ -231,7 +237,8 @@ export function creditsMatching(db: Db, terms: string[]): Map<number, { name: st
  * there is nothing to add, and the query is exactly the one every shelf has always run.
  *
  * Ordered by series then issue number: this is the "what do I read next" list, so it
- * reads in the order you would read it.
+ * reads in the order you would read it. A run's annuals are on the run's shelf, placed
+ * where they came out.
  */
 export function listLibraryBooks(
   db: Db,
@@ -276,31 +283,79 @@ export function listLibraryBooks(
   // Built from the whole library, never from the filtered rows above: whether a shelf is
   // collapsed is a fact about which editions exist, not about which of their books a
   // read-state filter happens to be showing.
-  const shelves = new Map<number, { key: string; name: string; volumeId: number | null }>()
-  for (const shelf of groupIntoShelves(listEditions(db))) {
+  const editions = listEditions(db)
+  const shelves = new Map<number, { key: string; name: string; volumeId: number | null; editionId: number }>()
+  for (const shelf of groupIntoShelves(editions)) {
     for (const edition of shelf.editions) {
-      shelves.set(edition.id, { key: shelf.key, name: shelf.name, volumeId: shelf.volumeId })
+      shelves.set(edition.id, { key: shelf.key, name: shelf.name, volumeId: shelf.volumeId, editionId: edition.id })
     }
   }
 
-  return rows
+  // An annual one of your runs has taken in is read in that run, so it is shelved there
+  // rather than as a tile of its own - the call the series page makes for its shelves,
+  // and decided on the whole library for the same reason.
+  const volumeOf = new Map(editions.map((e) => [e.id, e.comicvineId]))
+  const takenIn = runsByAnnual(editions)
+  const runOf = (r: BookRow) => {
+    const volumeId = volumeOf.get(r.edition_id)
+    const runs = volumeId == null ? undefined : takenIn.get(volumeId)
+    return runs ? runOfAnnual(runs, r.date) : undefined
+  }
+  const annuals = new Set<number>()
+
+  const books = rows
     .sort((a, b) => {
       const series = String(a.series_name ?? '').localeCompare(String(b.series_name ?? ''), undefined, { sensitivity: 'base' })
       if (series !== 0) return series
       return String(a.number ?? a.file_path).localeCompare(String(b.number ?? b.file_path), undefined, { numeric: true })
     })
-    .map((r) => ({
-      ...deriveReadState(db, toBook(r) as Book),
-      editionName: r.edition_name,
-      seriesName: r.series_name?.trim() || null,
-      arcs: arcs.get(r.id) ?? [],
+    .map((r) => {
+      const run = runOf(r)
+      if (run) annuals.add(r.id)
       // An edition with no shelf cannot happen - every edition is on one - but a book
       // standing under its own volume's name is the honest fallback if one ever does.
-      shelfKey: shelves.get(r.edition_id)?.key ?? `edition:${r.edition_id}`,
-      shelfName: shelves.get(r.edition_id)?.name ?? r.edition_name,
-      shelfVolumeId: shelves.get(r.edition_id)?.volumeId ?? null,
-      ...(terms.length ? { matched: matchReason(r, terms, credits.get(r.id)) } : {}),
-    }))
+      const shelf = shelves.get(run?.id ?? r.edition_id)
+      return {
+        ...deriveReadState(db, toBook(r) as Book),
+        editionName: r.edition_name,
+        seriesName: r.series_name?.trim() || null,
+        arcs: arcs.get(r.id) ?? [],
+        shelfKey: shelf?.key ?? `edition:${r.edition_id}`,
+        shelfName: shelf?.name ?? r.edition_name,
+        shelfVolumeId: shelf?.volumeId ?? null,
+        shelfEditionId: shelf?.editionId ?? r.edition_id,
+        ...(terms.length ? { matched: matchReason(r, terms, credits.get(r.id)) } : {}),
+      }
+    })
+  return placeAnnuals(books, annuals)
+}
+
+/**
+ * Each run's annuals moved to where they came out - after the last of the run's comics
+ * dated on or before them, as the run page has them. By number alone Annual #1 sorts
+ * ahead of the run's #10 and becomes the cover of a run you are nine issues into.
+ *
+ * Only a shelf's own places are reshuffled: its comics go back into the positions they
+ * held, so everything around them keeps the series-then-number order it had.
+ */
+function placeAnnuals(books: LibraryBook[], annuals: Set<number>): LibraryBook[] {
+  if (annuals.size === 0) return books
+  const withAnnuals = new Set(books.filter((b) => annuals.has(b.id)).map((b) => b.shelfKey))
+  const shelves = new Map<string, { slots: number[]; run: LibraryBook[]; annuals: LibraryBook[] }>()
+  books.forEach((book, i) => {
+    if (!withAnnuals.has(book.shelfKey)) return
+    let shelf = shelves.get(book.shelfKey)
+    if (!shelf) shelves.set(book.shelfKey, shelf = { slots: [], run: [], annuals: [] })
+    shelf.slots.push(i)
+    ;(annuals.has(book.id) ? shelf.annuals : shelf.run).push(book)
+  })
+
+  const placed = [...books]
+  for (const shelf of shelves.values()) {
+    const ordered = interleaveByDate(shelf.run, shelf.annuals, (b) => b.date)
+    shelf.slots.forEach((slot, i) => { placed[slot] = ordered[i] })
+  }
+  return placed
 }
 
 /**

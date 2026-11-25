@@ -14,7 +14,7 @@ const BOOK = {
   id: 1, editionId: 1, editionName: 'Thanos', seriesName: 'Thanos', arcs: [],
   title: 'Thanos', number: '1', pageCount: 20, comicinfoSynced: false,
   readState: 'unread' as const, percent: 0,
-  shelfKey: 'edition:1', shelfName: 'Thanos', shelfVolumeId: null,
+  shelfKey: 'edition:1', shelfName: 'Thanos', shelfVolumeId: null, shelfEditionId: 1,
 }
 
 let results: unknown[]
@@ -75,7 +75,7 @@ test('a finished run is not called unread, and its name does not open an unread 
 test('a series of several volumes does not call its comics unread', async () => {
   results = [
     { ...BOOK, id: 1, editionId: 1, shelfKey: 'edition:1' },
-    { ...BOOK, id: 2, editionId: 2, shelfKey: 'edition:2' },
+    { ...BOOK, id: 2, editionId: 2, shelfKey: 'edition:2', shelfEditionId: 2 },
   ]
   show()
   expect(await screen.findByText('2 volumes')).toBeInTheDocument()

@@ -48,9 +48,10 @@ export function groupByVolume(books: ApiLibraryBook[]): VolumeGroup[] {
     if (group) group.books.push(book)
     else {
       groups.set(book.shelfKey, {
-        // The first book's edition, which is what an uncollapsed shelf links to and
-        // what a collapsed one falls back to if it somehow has no volume.
-        editionId: book.editionId,
+        // The shelf's edition, which is what an uncollapsed shelf links to and what a
+        // collapsed one falls back to if it somehow has no volume. Not the first book's:
+        // a run's annual, placed where it came out, can be first on the run's shelf.
+        editionId: book.shelfEditionId,
         editionName: book.editionName,
         shelfKey: book.shelfKey,
         shelfName: book.shelfName,

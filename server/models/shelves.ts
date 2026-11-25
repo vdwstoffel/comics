@@ -143,6 +143,36 @@ export function groupIntoShelves(editions: Edition[], all: Edition[] = editions)
 }
 
 /**
+ * Annual volume id -> the runs that have taken it in, earliest begun first.
+ *
+ * Usually one. An annual volume that outlived its run - Amazing Spider-Man Annual ran on
+ * through several relaunches - can be taken in by each run it came out alongside, and
+ * which of them a comic of it belongs to is `runOfAnnual`'s call.
+ */
+export function runsByAnnual(editions: Edition[]): Map<number, Edition[]> {
+  const runs = new Map<number, Edition[]>()
+  for (const edition of editions) {
+    for (const annual of edition.cvAnnuals) {
+      const found = runs.get(annual.volumeId)
+      if (found) found.push(edition)
+      else runs.set(annual.volumeId, [edition])
+    }
+  }
+  for (const held of runs.values()) held.sort((a, b) => (a.cvStartYear ?? 0) - (b.cvStartYear ?? 0))
+  return runs
+}
+
+/**
+ * Which of the runs that took an annual in a comic of it came out in: the last one begun
+ * by its year. An undated comic, or one older than them all, goes to the first.
+ */
+export function runOfAnnual(runs: Edition[], date: string | null): Edition {
+  const year = date ? Number(date.slice(0, 4)) : NaN
+  if (Number.isNaN(year)) return runs[0]
+  return runs.reduce((found, run) => (run.cvStartYear != null && run.cvStartYear <= year ? run : found), runs[0])
+}
+
+/**
  * Edition id -> the volume route its books belong to, or null when it stands alone.
  *
  * Built from the WHOLE edition list, never from a filtered one: whether a shelf is

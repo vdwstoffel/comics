@@ -45,8 +45,9 @@ export default function VolumeGroupTile({ group, showCount = true, unread = true
   // Read off the page this tile is drawn on rather than passed in: the library and the
   // follows shelf draw the same tile and it has no idea which of them it is on.
   const back = useBackOrigin()
-  // The server sorts by series then issue number and the grouping keeps that order, so
-  // the first book is the lowest-numbered comic you have not read.
+  // The server sorts by series then issue number, with a run's annuals placed where they
+  // came out, and the grouping keeps that order - so the first book is the next comic you
+  // have not read.
   const next = group.books[0]
 
   // Drawn back to front, so the deepest card is furthest from the cover in the document

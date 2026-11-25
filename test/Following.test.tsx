@@ -9,7 +9,7 @@ const BOOK = {
   id: 9, editionId: 1, editionName: 'Iron Man', seriesName: 'Iron Man', arcs: [],
   title: 'Iron Man', number: '6', pageCount: 20, comicinfoSynced: false,
   readState: 'unread' as const, percent: 0,
-  shelfKey: 'edition:1', shelfName: 'Iron Man', shelfVolumeId: null,
+  shelfKey: 'edition:1', shelfName: 'Iron Man', shelfVolumeId: null, shelfEditionId: 1,
 }
 
 function show() {
@@ -284,7 +284,7 @@ function mixedShelf() {
   vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({
     books: [{
       ...BOOK, editionId: 4, editionName: 'Venom', seriesName: 'Venom', title: 'Venom',
-      shelfKey: 'edition:4', shelfName: 'Venom',
+      shelfKey: 'edition:4', shelfName: 'Venom', shelfEditionId: 4,
     }],
   })
   vi.spyOn(api, 'getFollows').mockResolvedValue({
@@ -439,7 +439,7 @@ test('a dormant follow is not given a cover by a solicitation its tile never sho
 function datedShelf() {
   const run = (refId: number, name: string, date: string) => ({
     ...BOOK, id: refId * 10, editionId: refId, editionName: name, seriesName: name, title: name,
-    shelfKey: `edition:${refId}`, shelfName: name, date,
+    shelfKey: `edition:${refId}`, shelfName: name, shelfEditionId: refId, date,
   })
   vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({
     books: [run(1, 'Avengers', '2026-10'), run(2, 'Batman', '2027-01'), run(2, 'Batman', '2026-09')],

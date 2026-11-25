@@ -247,6 +247,8 @@ export interface ApiLibraryBook extends ApiBook {
   shelfName: string
   /** The volume route for that shelf, or null when its edition stands alone. */
   shelfVolumeId: number | null
+  /** The edition a shelf that stands alone opens on: an annual's is its run's. */
+  shelfEditionId: number
   /** Null for a volume nobody has given a series to; the shelf falls back to its name. */
   seriesName: string | null
   /** Empty for the many comics tagged with no arc at all. */

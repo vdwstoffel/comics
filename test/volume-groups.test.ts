@@ -8,7 +8,7 @@ const book = (
   id, editionId, editionName, seriesName, arcs: [], title: `#${id}`, number: String(id),
   pageCount: 20, comicinfoSynced: false, readState: 'unread', percent: 0,
   // Nothing collects anything here, so every edition is its own shelf.
-  shelfKey: `edition:${editionId}`, shelfName: editionName, shelfVolumeId: null,
+  shelfKey: `edition:${editionId}`, shelfName: editionName, shelfVolumeId: null, shelfEditionId: editionId,
 })
 
 test('books of one volume become a single group', () => {
@@ -40,6 +40,20 @@ test('a volume is one group even when its books do not arrive together', () => {
 
   expect(groups).toHaveLength(2)
   expect(groups[0].books.map((b) => b.id)).toEqual([1, 3])
+})
+
+// The server shelves a run's annual with the run, where it came out - which can be ahead
+// of every unread issue. The tile is still the run's, and its name still opens the run.
+test('a run whose annual comes first still opens on the run', () => {
+  const onRun = { shelfKey: 'edition:9', shelfName: 'Venom (2025)', shelfEditionId: 9 }
+  const groups = groupByVolume([
+    { ...book(1, 12, 'Venom Annual (2025)'), ...onRun },
+    { ...book(2, 9, 'Venom (2025)'), ...onRun },
+  ])
+
+  expect(groups).toHaveLength(1)
+  expect(groups[0]).toMatchObject({ editionId: 9, shelfName: 'Venom (2025)' })
+  expect(groups[0].books.map((b) => b.id)).toEqual([1, 2])
 })
 
 // Whatever order the server chose is the order you read in, so the shelf keeps it.

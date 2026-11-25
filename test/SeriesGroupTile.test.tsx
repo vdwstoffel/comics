@@ -8,7 +8,7 @@ import type { ApiLibraryBook } from '../src/api'
 const book = (id: number, editionId: number, editionName: string): ApiLibraryBook => ({
   id, editionId, editionName, seriesName: 'Batman', arcs: [], title: `Secret ${id}`,
   number: String(id), pageCount: 20, comicinfoSynced: false, readState: 'unread', percent: 0,
-  shelfKey: `edition:${editionId}`, shelfName: editionName, shelfVolumeId: null,
+  shelfKey: `edition:${editionId}`, shelfName: editionName, shelfVolumeId: null, shelfEditionId: editionId,
 })
 
 const volume = (editionId: number, editionName: string, unread: number, from = 1) => ({

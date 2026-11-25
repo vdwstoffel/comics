@@ -9,7 +9,7 @@ const book = (id: number): ApiLibraryBook => ({
   id, editionId: 9, editionName: 'Venom (2025)', seriesName: 'Venom', arcs: [],
   title: `Secret ${id}`, number: String(254 + id),
   pageCount: 20, comicinfoSynced: false, readState: 'unread', percent: 0,
-  shelfKey: 'edition:9', shelfName: 'Venom (2025)', shelfVolumeId: null,
+  shelfKey: 'edition:9', shelfName: 'Venom (2025)', shelfVolumeId: null, shelfEditionId: 9,
 })
 
 const group = (unread: number): VolumeGroup => ({

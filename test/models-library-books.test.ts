@@ -220,6 +220,106 @@ test('a filter that hides one collection does not un-collapse the shelf', () => 
   db.close()
 })
 
+// An annual a run has taken in is read in that run, so the shelf draws it there rather
+// than as a tile of its own - the same call the series page makes.
+
+function seedAnnual(db: ReturnType<typeof openDb>) {
+  const run = upsertEdition(db, { name: 'Batman (2011)', folder: 'Batman/Batman (2011)', seriesName: 'Batman' })
+  updateEdition(db, run.id, {
+    comicvineId: 42721, cvName: 'Batman', cvStartYear: 2011,
+    cvAnnuals: [{ volumeId: 49197, name: 'Batman Annual', startYear: 2012, siteUrl: null }],
+  })
+  const annual = upsertEdition(db, { name: 'Batman Annual (2012)', folder: 'Batman/Batman Annual (2012)', seriesName: 'Batman' })
+  updateEdition(db, annual.id, { comicvineId: 49197, cvName: 'Batman Annual', cvStartYear: 2012 })
+  const mk = (editionId: number, file: string, number: string, date: string) => {
+    const b = insertBook(db, { editionId, filePath: file, pageCount: 20, fileSize: 1 })!
+    updateBook(db, b.id, { number, date })
+    return b
+  }
+  return {
+    run: run.id,
+    annual: annual.id,
+    nine: mk(run.id, 'b/9.cbz', '9', '2012-06'),
+    ten: mk(run.id, 'b/10.cbz', '10', '2012-08'),
+    annualOne: mk(annual.id, 'ba/1.cbz', '1', '2012-07'),
+  }
+}
+
+test('an annual a run has taken in is on that run\'s shelf', () => {
+  const db = openDb(':memory:')
+  const { run, annualOne, nine } = seedAnnual(db)
+  const books = listLibraryBooks(db, { readState: 'unread' })
+  const annual = books.find((b) => b.id === annualOne.id)!
+  const runBook = books.find((b) => b.id === nine.id)!
+  expect(annual.shelfKey).toBe(runBook.shelfKey)
+  expect(annual.shelfName).toBe('Batman (2011)')
+  expect(annual.shelfEditionId).toBe(run)
+  // Still its own comic, in its own edition.
+  expect(annual.editionName).toBe('Batman Annual (2012)')
+  db.close()
+})
+
+// Annual #1 would sort ahead of the whole run by number. The run page places it where it
+// came out - after the last issue dated on or before it - and the shelf reads the same.
+test('an annual taken in sits in its run where it came out', () => {
+  const db = openDb(':memory:')
+  const { nine, ten, annualOne } = seedAnnual(db)
+  expect(listLibraryBooks(db, { readState: 'unread' }).map((b) => b.id))
+    .toEqual([nine.id, annualOne.id, ten.id])
+  db.close()
+})
+
+// Every issue before it read, the annual is what you read next, and the tile is still
+// the run's - its name opens the run, not the annual.
+test('an annual alone on the shelf still names its run', () => {
+  const db = openDb(':memory:')
+  const { run, nine, ten, annualOne } = seedAnnual(db)
+  setProgress(db, nine.id, { lastPage: 20, completed: true })
+  setProgress(db, ten.id, { lastPage: 20, completed: true })
+  const [only] = listLibraryBooks(db, { readState: 'unread' })
+  expect(only.id).toBe(annualOne.id)
+  expect(only.shelfName).toBe('Batman (2011)')
+  expect(only.shelfEditionId).toBe(run)
+  db.close()
+})
+
+test('an annual no run has taken in keeps a shelf of its own', () => {
+  const db = openDb(':memory:')
+  const { run, annual, annualOne } = seedAnnual(db)
+  updateEdition(db, run, { cvAnnuals: [] })
+  const book = listLibraryBooks(db, {}).find((b) => b.id === annualOne.id)!
+  expect(book.shelfName).toBe('Batman Annual (2012)')
+  expect(book.shelfEditionId).toBe(annual)
+  db.close()
+})
+
+// Amazing Spider-Man Annual ran on through several relaunches, so one annual volume can
+// be taken in by more than one run. Each of its comics goes to the run it came out in.
+test('an annual volume two runs share goes to the run each comic came out in', () => {
+  const db = openDb(':memory:')
+  const { run, annual } = seedAnnual(db)
+  const later = upsertEdition(db, { name: 'Batman (2016)', folder: 'Batman/Batman (2016)', seriesName: 'Batman' })
+  updateEdition(db, later.id, {
+    comicvineId: 91273, cvName: 'Batman', cvStartYear: 2016,
+    cvAnnuals: [{ volumeId: 49197, name: 'Batman Annual', startYear: 2012, siteUrl: null }],
+  })
+  const annualFour = insertBook(db, { editionId: annual, filePath: 'ba/4.cbz', pageCount: 20, fileSize: 1 })!
+  updateBook(db, annualFour.id, { number: '4', date: '2016-11' })
+
+  const books = listLibraryBooks(db, {})
+  expect(books.find((b) => b.number === '1' && b.editionId === annual)!.shelfEditionId).toBe(run)
+  expect(books.find((b) => b.id === annualFour.id)!.shelfEditionId).toBe(later.id)
+  db.close()
+})
+
+test('a comic\'s shelf edition is its own when nothing takes it in', () => {
+  const db = openDb(':memory:')
+  seed(db)
+  const book = listLibraryBooks(db, {}).find((b) => b.editionName === 'Batman (2016)')!
+  expect(book.shelfEditionId).toBe(book.editionId)
+  db.close()
+})
+
 // Searching the library you already own. A comic is findable by what is written on it and
 // by the run that holds it, so a run's name brings every issue in with it.
 

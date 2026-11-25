@@ -39,7 +39,7 @@ export function volumeRefsFromDescription(html: string): number[] {
  * order one volume does. parseFloat is CAST's leading-number rule, and like CAST it
  * makes text nought.
  */
-export function compareIssueNumbers(a: CvVolumeIssue, b: CvVolumeIssue): number {
+export function compareIssueNumbers(a: { number?: string | null }, b: { number?: string | null }): number {
   if (a.number == null || b.number == null) return Number(a.number == null) - Number(b.number == null)
   const real = (n: string) => {
     const value = Number.parseFloat(n)

@@ -27,7 +27,7 @@ const IRON_MAN = {
 function book(id: number, editionId: number, editionName: string, seriesName: string, number: string): ApiLibraryBook {
   return {
     id, editionId, editionName, seriesName, number, title: null, pageCount: 20, comicinfoSynced: true,
-    shelfKey: `edition:${editionId}`, shelfName: editionName, shelfVolumeId: null, arcs: [], readState: 'unread',
+    shelfKey: `edition:${editionId}`, shelfName: editionName, shelfVolumeId: null, shelfEditionId: editionId, arcs: [], readState: 'unread',
   }
 }
 

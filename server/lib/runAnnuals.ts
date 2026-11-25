@@ -97,7 +97,7 @@ export function annualCandidates<T extends { name?: string; startYear?: number; 
 }
 
 /** A Comic Vine cover date as a day number, or null when there is none to read. */
-function dayOf(coverDate: string | undefined): number | null {
+function dayOf(coverDate: string | null | undefined): number | null {
   if (!coverDate) return null
   const ms = Date.parse(coverDate.slice(0, 10))
   return Number.isNaN(ms) ? null : Math.floor(ms / DAY_MS)
@@ -142,15 +142,26 @@ export function annualIssuesInRun(run: CvVolumeIssue[], annual: CvVolumeIssue[])
  * closes it.
  */
 export function interleaveAnnuals(run: RunIssue[], annuals: RunIssue[]): RunIssue[] {
+  return interleaveByDate(run, annuals, (issue) => issue.coverDate)
+}
+
+/**
+ * `interleaveAnnuals` for anything with a date and a number: the library shelf places a
+ * run's annuals by the same rule, reading a comic's own `date` where Comic Vine's issue
+ * list has `coverDate`.
+ */
+export function interleaveByDate<T extends { number?: string | null }>(
+  run: T[], annuals: T[], dateOf: (item: T) => string | null | undefined,
+): T[] {
   if (annuals.length === 0) return run
-  const runDays = run.map((issue) => dayOf(issue.coverDate))
+  const runDays = run.map((issue) => dayOf(dateOf(issue)))
 
   // Annuals by where they go - the count of run issues before them - in date order.
-  const at = new Map<number, RunIssue[]>()
+  const at = new Map<number, T[]>()
   const ordered = [...annuals].sort((a, b) =>
-    (dayOf(a.coverDate) ?? Infinity) - (dayOf(b.coverDate) ?? Infinity) || compareIssueNumbers(a, b))
+    (dayOf(dateOf(a)) ?? Infinity) - (dayOf(dateOf(b)) ?? Infinity) || compareIssueNumbers(a, b))
   for (const annual of ordered) {
-    const day = dayOf(annual.coverDate)
+    const day = dayOf(dateOf(annual))
     let after = day === null ? run.length : 0
     if (day !== null) {
       runDays.forEach((runDay, i) => { if (runDay !== null && runDay <= day) after = i + 1 })
