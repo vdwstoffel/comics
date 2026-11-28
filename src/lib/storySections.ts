@@ -1,4 +1,4 @@
-import type { ApiArcIssue, ApiStoryGroup, ApiVolumeIssue } from '../api'
+import type { ApiArcIssue, ApiStoryGroup, ApiStoryLine, ApiVolumeIssue } from '../api'
 
 /**
  * One cover in a story: an issue of the run, or - in a crossover's own book - another
@@ -13,8 +13,12 @@ export interface StorySection {
   /** A paperback, or what no paperback holds. */
   kind: 'paperback' | 'rest'
   title: string
+  /** The title without the run's name: "Vol. 3: Resolute". */
+  short: string
   onSale: string | null
   blurb: string | null
+  /** How many of the book's issues Comic Vine does not list yet. */
+  toCome: number
   /** The book's page; none for what no paperback holds. */
   href: string | null
   coverUrl: string | null
@@ -95,8 +99,9 @@ export function storySections(
     // came out mid-run must not pull #1000-1002 back ahead of #28.
     const anchor = held.find((i) => i.part == null) ?? held[0]
     books.push({
-      key: `book-${group.key}`, kind: 'paperback', title: group.title, onSale: group.onSale,
-      blurb: group.blurb || null, href: group.url, coverUrl: group.coverUrl ?? null,
+      key: `book-${group.key}`, kind: 'paperback', title: group.title, short: group.short ?? group.title,
+      onSale: group.onSale, blurb: group.blurb || null, toCome: group.toCome ?? 0,
+      href: group.url, coverUrl: group.coverUrl ?? null,
       first: position.get(anchor.id)!, vol: group.vol ?? null, entries,
     })
   }
@@ -106,7 +111,8 @@ export function storySections(
   const rest = issues.filter((issue) => !placed.has(issue.id))
   if (rest.length > 0) {
     sections.push({
-      key: 'rest', kind: 'rest', title: REST_TITLE, onSale: null, blurb: null, href: null, coverUrl: null,
+      key: 'rest', kind: 'rest', title: REST_TITLE, short: REST_TITLE, onSale: null, blurb: null,
+      toCome: 0, href: null, coverUrl: null,
       entries: rest.map((issue) => ({ kind: 'issue', issue, part: null })),
     })
   }
@@ -123,14 +129,28 @@ export function storySections(
   })
 }
 
+/**
+ * The story you are in, as a line above the run: the one "You're here" marks, or - once the
+ * run is read to its end - the story of its last issue, which is where "3 not out yet" is
+ * still worth saying. Null where that is in no paperback.
+ */
+export function storyYouAreIn(sections: StorySection[], issues: ApiVolumeIssue[]): ApiStoryLine | null {
+  const last = issues[issues.length - 1]
+  // Nothing is "here" only when every issue of the run is read.
+  const section = sections.find((s) => s.here)
+    ?? sections.find((s) => s.entries.some((e) => e.kind === 'issue' && e.issue.id === last?.id))
+  if (!section || section.kind !== 'paperback') return null
+  return { title: section.short, read: section.read, total: section.total, toCome: section.toCome }
+}
+
 /** The books each issue of the run is in, by Comic Vine id - what the carousel names. */
-export function booksOfIssues(sections: StorySection[]): Map<number, Array<{ title: string; href: string | null }>> {
-  const books = new Map<number, Array<{ title: string; href: string | null }>>()
+export function booksOfIssues(sections: StorySection[]): Map<number, Array<{ title: string; href: string | null; blurb: string | null }>> {
+  const books = new Map<number, Array<{ title: string; href: string | null; blurb: string | null }>>()
   for (const section of sections) {
     if (section.kind !== 'paperback') continue
     for (const entry of section.entries) {
       if (entry.kind !== 'issue') continue
-      books.set(entry.issue.id, [...(books.get(entry.issue.id) ?? []), { title: section.title, href: section.href }])
+      books.set(entry.issue.id, [...(books.get(entry.issue.id) ?? []), { title: section.title, href: section.href, blurb: section.blurb }])
     }
   }
   return books

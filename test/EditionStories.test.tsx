@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import Edition from '../src/pages/Edition'
-import { saleLabel } from '../src/components/StoryGroup'
+import { saleLabel } from '../src/lib/saleLabel'
 import type { ApiStoryGroup } from '../src/api'
 
 const EDITION = {
@@ -42,17 +42,26 @@ const STORIES: ApiStoryGroup[] = [
 ]
 
 let storyUrls: string[]
+let getAllBodies: unknown[]
 
-function mockFetch(groups: ApiStoryGroup[], { checking = false, books = BOOKS }: { checking?: boolean; books?: unknown[] } = {}) {
+function mockFetch(
+  groups: ApiStoryGroup[],
+  { checking = false, books = BOOKS, issues = ISSUES }: { checking?: boolean; books?: unknown[]; issues?: typeof ISSUES } = {},
+) {
   storyUrls = []
-  globalThis.fetch = vi.fn(async (url: string) => {
+  getAllBodies = []
+  globalThis.fetch = vi.fn(async (url: string, opts?: RequestInit) => {
     const u = String(url)
     if (u.includes('/api/downloads')) return { ok: true, json: async () => ({ active: [], queue: [], history: [] }) }
+    if (u.includes('/issues/download-all')) {
+      getAllBodies.push(opts?.body ? JSON.parse(String(opts.body)) : null)
+      return { ok: true, json: async () => ({ queued: 2 }) }
+    }
     if (u.includes('/stories')) {
       storyUrls.push(u)
       return { ok: true, json: async () => ({ checking, checkedAt: '2026-11-22T10:00:00Z', groups }) }
     }
-    if (u.includes('/issues')) return { ok: true, json: async () => ISSUES }
+    if (u.includes('/issues')) return { ok: true, json: async () => issues }
     if (u.includes('/api/editions?') || u.endsWith('/api/editions')) return { ok: true, json: async () => ({ editions: [] }) }
     return { ok: true, json: async () => ({ edition: EDITION, books }) }
   }) as unknown as typeof fetch
@@ -188,4 +197,38 @@ test('the carousel names the book an issue is collected in', async () => {
 test('a date is a month and year, and one still to come says when it is out', () => {
   expect(saleLabel('2026-03-03', '2026-11-22')).toBe('Mar 2026')
   expect(saleLabel('2027-02-02', '2026-11-22')).toBe('Out Feb 2027')
+})
+
+test('a book with gaps the index can fill offers to get them, and asks for its own only', async () => {
+  // #3 and #5 are Broken's and #4 is Resolute's, and the index has each; #23 it does not.
+  const match = (n: number) => ({ indexId: 70 + n, title: `Amazing Spider-Man #${n} (2025)` })
+  const issues = {
+    ...ISSUES,
+    issues: ISSUES.issues.map((i) => ([3, 4, 5].includes(i.id) ? { ...i, match: match(i.id) } : { ...i, match: null })),
+  }
+  mockFetch(STORIES, { issues })
+  renderGrid()
+  const vol2 = await screen.findByRole('region', { name: /Vol\. 2: Broken/ })
+  expect(within(section(/Vol\. 1: Resolute/)).getByRole('button', { name: '↓ Get 1 missing' })).toBeInTheDocument()
+  expect(within(section('Amazing Spider-Man/Venom: Death Spiral')).queryByRole('button', { name: /Get/ })).toBeNull()
+
+  fireEvent.click(within(vol2).getByRole('button', { name: '↓ Get 2 missing' }))
+  await waitFor(() => expect(getAllBodies).toEqual([{ issueIds: [3, 5] }]))
+})
+
+test('above the carousel, the run says which story you are in', async () => {
+  const read = BOOKS.map((b) => ({ ...b, readState: 'read' }))
+  const stories = STORIES.map((g) => (g.key === 'prh:2' ? { ...g, short: 'Vol. 2: Broken', toCome: 4 } : g))
+  mockFetch(stories, { books: read })
+  renderGrid('/edition/9?view=carousel')
+  expect(await screen.findByText("You're in Vol. 2: Broken · 1 of 3 read · 4 not out yet")).toBeInTheDocument()
+})
+
+test('the carousel keeps a story\'s blurb folded until it is asked for', async () => {
+  renderGrid('/edition/9?view=carousel&issue=cv-3')
+  const identity = await screen.findByTestId('issue-identity')
+  const about = await within(identity).findByRole('button', { name: 'About this story' })
+  expect(within(identity).queryByText('Amazing Spider-Man Vol. 2: Broken, the blurb.')).toBeNull()
+  fireEvent.click(about)
+  expect(within(identity).getByText('Amazing Spider-Man Vol. 2: Broken, the blurb.')).toBeInTheDocument()
 })

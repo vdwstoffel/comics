@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { storySections, booksOfIssues, REST_TITLE } from '../src/lib/storySections'
+import { storySections, booksOfIssues, storyYouAreIn, REST_TITLE } from '../src/lib/storySections'
 import type { StorySection } from '../src/lib/storySections'
 import type { ApiStoryGroup, ApiVolumeIssue } from '../src/api'
 
@@ -121,8 +121,10 @@ test('the carousel learns which books an issue is in, both when it is split', ()
     book(3, 'Resolute', [[1, 'A story'], 2]),
     book(4, 'Broken', [[1, 'B-E stories'], 3]),
   ]))
-  expect(books.get(1)).toEqual([{ title: 'Resolute', href: 'https://prh/3' }, { title: 'Broken', href: 'https://prh/4' }])
-  expect(books.get(3)).toEqual([{ title: 'Broken', href: 'https://prh/4' }])
+  expect(books.get(1)).toEqual([
+    { title: 'Resolute', href: 'https://prh/3', blurb: 'A blurb.' }, { title: 'Broken', href: 'https://prh/4', blurb: 'A blurb.' },
+  ])
+  expect(books.get(3)).toEqual([{ title: 'Broken', href: 'https://prh/4', blurb: 'A blurb.' }])
   // What no book holds is in none.
   expect(books.get(12)).toBeUndefined()
 })
@@ -139,4 +141,24 @@ test('the run\'s own line stands in volume order, and a one-off stands before th
     book(9, 'Crossover', [6, 7]),
   ])
   expect(sections.map((s) => s.title)).toEqual(['Vol. 1', 'Vol. 2', 'Vol. 3', 'Crossover', 'Vol. 4', REST_TITLE])
+})
+
+test('the story you are in is the one "You\'re here" marks, with what of it is not out yet', () => {
+  const read = new Set([1, 2, 3, 4, 5, 6])
+  const sections = storySections(run, [
+    { ...book(1, 'Amazing Spider-Man Vol. 1: Get Back Up', [1, 2, 3, 4, 5]), short: 'Vol. 1: Get Back Up', toCome: 0 },
+    { ...book(2, 'Amazing Spider-Man Vol. 2: Gates', [6, 7, 8]), short: 'Vol. 2: Gates', toCome: 2 },
+  ], (issue) => read.has(issue.id))
+  expect(storyYouAreIn(sections, run)).toEqual({ title: 'Vol. 2: Gates', read: 1, total: 3, toCome: 2 })
+})
+
+test('a run read to its end is in the story of its last issue; one no book holds is in none', () => {
+  const all = (issue: ApiVolumeIssue) => issue.id > 0
+  const held = storySections(run, [{ ...book(1, 'Vol. 1', [10, 11, 12]), toCome: 2 }], all)
+  expect(storyYouAreIn(held, run)).toEqual({ title: 'Vol. 1', read: 3, total: 3, toCome: 2 })
+
+  // #9 is next and no book holds it.
+  const read = new Set([1, 2, 3, 4, 5, 6, 7, 8])
+  const loose = storySections(run, [book(1, 'Vol. 1', [1, 2, 3, 4, 5, 6, 7, 8])], (issue) => read.has(issue.id))
+  expect(storyYouAreIn(loose, run)).toBeNull()
 })

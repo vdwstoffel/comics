@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
 import type { ApiFollow, ApiLibraryBook, ApiUpcoming, FollowKind } from '../api'
 import { groupByVolume, groupByArc } from '../lib/volumeGroups'
+import type { VolumeGroup } from '../lib/volumeGroups'
 import type { FollowSoon } from '../lib/followStatus'
 import { useUpcoming } from '../lib/useUpcoming'
 import { sortFollows, bandOf, monthOf, oldestMonth } from '../lib/followOrder'
@@ -10,12 +11,14 @@ import { useFollowSort } from '../lib/useFollowSort'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { upcomingForEdition } from '../lib/upcomingForEdition'
 import { writeOutShortDay } from '../lib/releaseWeek'
+import { tileAnchor, useStoryLines } from '../lib/useStoryLines'
 import LibraryRail from '../components/LibraryRail'
 import VolumeGroupTile from '../components/VolumeGroupTile'
 import ArcGroupTile from '../components/ArcGroupTile'
 import FollowWaitingTile from '../components/FollowWaitingTile'
 import FollowUpcomingTile from '../components/FollowUpcomingTile'
 import FollowGapTile from '../components/FollowGapTile'
+import StoryLine from '../components/StoryLine'
 
 /**
  * The shelf's three headings, in the order they are drawn: what you can open now, what
@@ -103,6 +106,21 @@ export default function Following() {
   const all = follows.data?.follows ?? []
   const unread = books.data?.books ?? []
 
+  // The story a followed run is in: the comic its tile opens, or - with nothing of it on
+  // the shelf - where you are in the run, which is where "3 not out yet" is the thing
+  // worth knowing, or once that story is out and read, the next one announced. An arc or
+  // a list is a story already.
+  const storyAnchor = (follow: ApiFollow, group: VolumeGroup | undefined) => {
+    if (follow.kind !== 'volume') return null
+    return group ? tileAnchor(group) : String(follow.refId)
+  }
+  const runGroup = (follow: ApiFollow, held: ApiLibraryBook[]) =>
+    follow.kind === 'volume' ? groupByVolume(held)[0] : undefined
+  // Not until the unread comics are in: before then every run would ask as a bare edition.
+  const stories = useStoryLines(books.data
+    ? all.map((follow) => storyAnchor(follow, runGroup(follow, booksFor(follow, unread))))
+    : [])
+
   // What the shelf has worked out about each follow: the tile to draw, and the two facts
   // the running order is decided on. Both are browser-side - the server lists follows
   // alphabetically and knows neither your unread shelf nor Marvel's calendar - so the
@@ -114,14 +132,16 @@ export default function Following() {
     const arcGroup = follow.kind === 'arc'
       ? groupByArc(held).arcs.find((a) => a.name === follow.name)
       : undefined
-    const volumeGroup = follow.kind === 'volume' ? groupByVolume(held)[0] : undefined
+    const volumeGroup = runGroup(follow, held)
+    const anchor = storyAnchor(follow, volumeGroup) ?? ''
+    const story = stories.lines[anchor]
     // A list crosses series the way an arc does, so it is drawn as one: the deck of what
     // you hold, opening the list rather than a comic.
     const listGroup = follow.kind === 'list' && follow.list && held.length > 0
       ? { name: follow.name, books: held, seriesCount: new Set(held.map((b) => b.editionId)).size }
       : undefined
     const tile = volumeGroup
-      ? <VolumeGroupTile group={volumeGroup} showCount={false} />
+      ? <VolumeGroupTile group={volumeGroup} showCount={false} story={story} />
       : arcGroup
         ? <ArcGroupTile group={arcGroup} showCount={false} />
         : listGroup
@@ -130,7 +150,13 @@ export default function Following() {
     // Dated by the oldest comic the tile holds - the one on its cover - or by the issue that
     // is out when there is no tile. Only read when Available is sorted by cover date.
     const coverDate = tile ? oldestMonth(held.map((b) => b.date)) : monthOf(follow.want?.coverDate)
-    return { follow, tile, hasTile: tile != null, soon: soonFor(follow, upcoming.data), coverDate }
+    return {
+      follow, tile, hasTile: tile != null, soon: soonFor(follow, upcoming.data), coverDate,
+      // A tile with a cover carries its own; a blank one has it hung beneath, with the
+      // next story for when this one is done.
+      story: volumeGroup ? undefined : story,
+      nextStory: volumeGroup ? undefined : stories.next[anchor],
+    }
   }), sort)
 
   return (
@@ -165,7 +191,7 @@ export default function Following() {
             <section className="follow-band" key={id}>
               <h2 className="shelf-heading">{title}</h2>
               <div className="tile-grid">
-                {items.map(({ follow, tile, soon }) => {
+                {items.map(({ follow, tile, soon, story, nextStory }) => {
                   // Dated art is drawn under the dated heading and nowhere else. The
                   // section decides rather than `soon` alone, because a follow can carry
                   // a solicitation its tile never shows - a dormant run is sorted and
@@ -196,6 +222,7 @@ export default function Following() {
                         : follow.state === 'wanted'
                           ? <FollowGapTile follow={follow} soon={soon} />
                           : <FollowWaitingTile follow={follow} soon={soon} />)}
+                      <StoryLine line={story} next={nextStory} />
                       <button
                         type="button"
                         className="follow-item__unfollow"

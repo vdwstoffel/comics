@@ -5,6 +5,9 @@ import storyRoutes from '../server/routes/stories.js'
 import { upsertEdition, updateEdition } from '../server/models/editions.js'
 import { cacheVolumeIssues } from '../server/models/volumeIssues.js'
 import { cacheArc } from '../server/models/arcCache.js'
+import { insertBook, updateBook } from '../server/models/books.js'
+import { savePaperback, setRunPaperbacks } from '../server/models/paperbacks.js'
+import { setProgress } from '../server/models/progress.js'
 import type { FastifyInstance } from 'fastify'
 
 const ASM = 163325
@@ -239,4 +242,98 @@ test('an edition with no Comic Vine volume has no stories, and nothing is looked
   const body = (await app.inject({ method: 'GET', url: `/api/editions/${plain.id}/stories` })).json()
   expect(body).toEqual({ checking: false, checkedAt: null, groups: [] })
   expect(fetchPage).not.toHaveBeenCalled()
+})
+
+/** A paperback already found for the run, as a past look left it. */
+function shelved(workId: number, title: string, onSale: string, collecting: string) {
+  savePaperback(app.db, {
+    key: `prh:${workId}`, title, onSale, format: 'TR', isbn: null, coverUrl: null,
+    url: `https://www.penguinrandomhouse.com/books/${workId}/`, about: `A blurb.<br><br>COLLECTING: ${collecting}`,
+  })
+  return `prh:${workId}`
+}
+
+/** A comic of the run in the library, read or not. */
+function have(number: number, read = false) {
+  const book = insertBook(app.db, { editionId, filePath: `asm/asm_${number}.cbz`, pageCount: 20, fileSize: 1 })!
+  updateBook(app.db, book.id, { number: String(number), comicvineId: 1000 + number })
+  if (read) setProgress(app.db, book.id, { lastPage: 19, completed: true })
+  return book
+}
+
+const lines = async (at: string) => (await app.inject({ method: 'GET', url: `/api/story-lines?at=${at}` })).json()
+
+test('a shelf is told the story each of its comics is in, and what of it is not out yet', async () => {
+  setRunPaperbacks(app.db, ASM, [
+    shelved(1, 'Amazing Spider-Man Vol. 1: Get Back Up', '2025-12-09', 'Amazing Spider-Man (2025) #1-5'),
+    // Comic Vine lists the run to #30; the book is announced to #33.
+    shelved(6, 'Amazing Spider-Man Vol. 6: Far Off', '2027-04-01', 'Amazing Spider-Man (2025) #28-33'),
+  ])
+  have(1, true); have(2, true); have(3)
+
+  const body = await lines(`${editionId}:1003,${editionId}:1029,${editionId}:1020`)
+  expect(body.lines).toEqual({
+    [`${editionId}:1003`]: { title: 'Vol. 1: Get Back Up', read: 2, total: 5, toCome: 0 },
+    [`${editionId}:1029`]: { title: 'Vol. 6: Far Off', read: 0, total: 3, toCome: 3 },
+    // No book collects #20 yet.
+    [`${editionId}:1020`]: null,
+  })
+  // Read from what a past look found: a shelf never sets one off.
+  expect(fetchPage).not.toHaveBeenCalled()
+})
+
+test('a bare edition is where you are in it: the first issue not read, a gap included', async () => {
+  setRunPaperbacks(app.db, ASM, [
+    shelved(1, 'Amazing Spider-Man Vol. 1: Get Back Up', '2025-12-09', 'Amazing Spider-Man (2025) #1-5'),
+    shelved(2, 'Amazing Spider-Man Vol. 2: Through The Gates Of Hell', '2026-03-03', 'Amazing Spider-Man (2025) #6-10'),
+  ])
+  for (const n of [1, 2, 3, 4, 5]) have(n, true)
+  // #6 is missing; #7 is read.
+  have(7, true)
+
+  expect((await lines(String(editionId))).lines[editionId]).toEqual(
+    { title: 'Vol. 2: Through The Gates Of Hell', read: 1, total: 5, toCome: 0 },
+  )
+})
+
+test('a run read to the end is at its last issue', async () => {
+  cacheVolumeIssues(app.db, ASM, [1, 2, 3].map((n) => ({ id: 1000 + n, number: String(n) })))
+  setRunPaperbacks(app.db, ASM, [
+    shelved(1, 'Amazing Spider-Man Vol. 1: Get Back Up', '2025-12-09', 'Amazing Spider-Man (2025) #1-5'),
+  ])
+  for (const n of [1, 2, 3]) have(n, true)
+
+  expect((await lines(String(editionId))).lines[editionId]).toEqual(
+    { title: 'Vol. 1: Get Back Up', read: 3, total: 3, toCome: 2 },
+  )
+})
+
+test('an edition that is not there, or a run never looked up, has no story', async () => {
+  have(1)
+  const body = await lines(`${editionId}:1001,999:1`)
+  expect(body.lines).toEqual({ [`${editionId}:1001`]: null, '999:1': null })
+})
+
+test('an anchor that is not an edition or an edition:issue is refused', async () => {
+  const res = await app.inject({ method: 'GET', url: '/api/story-lines?at=abc' })
+  expect(res.statusCode).toBe(400)
+})
+
+test('a bare edition is told the next story too, announced but not out', async () => {
+  setRunPaperbacks(app.db, ASM, [
+    shelved(1, 'Amazing Spider-Man Vol. 1: Get Back Up', '2025-12-09', 'Amazing Spider-Man (2025) #1-5'),
+    // Comic Vine lists the run to #30: none of #31-35 is out.
+    shelved(7, 'Amazing Spider-Man Vol. 7: Later', '2027-06-01', 'Amazing Spider-Man (2025) #31-35'),
+  ])
+  have(1)
+
+  const body = await lines(`${String(editionId)},${editionId}:1001`)
+  expect(body.next).toEqual({ [editionId]: { title: 'Vol. 7: Later', onSale: '2027-06-01' } })
+})
+
+test('a run with nothing announced past what is out has no next story', async () => {
+  setRunPaperbacks(app.db, ASM, [
+    shelved(1, 'Amazing Spider-Man Vol. 1: Get Back Up', '2025-12-09', 'Amazing Spider-Man (2025) #1-5'),
+  ])
+  expect((await lines(String(editionId))).next).toEqual({ [editionId]: null })
 })

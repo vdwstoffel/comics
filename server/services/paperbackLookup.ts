@@ -63,14 +63,14 @@ export function runVolumes(db: Db, edition: Edition): RunVolume[] {
   if (edition.comicvineId == null) return []
   const own = getCachedVolumeIssues(db, edition.comicvineId, Infinity)
   if (!own) return []
-  const other = (part: { volumeId: number; name: string | null; startYear: number | null }): RunVolume[] => {
+  const other = (annual: boolean) => (part: { volumeId: number; name: string | null; startYear: number | null }): RunVolume[] => {
     const held = getCachedVolumeIssues(db, part.volumeId, Infinity)
-    return held && part.name ? [{ name: part.name, startYear: part.startYear, issues: held.issues }] : []
+    return held && part.name ? [{ name: part.name, startYear: part.startYear, issues: held.issues, ...(annual ? { annual } : {}) }] : []
   }
   return [
     { name: edition.cvName ?? edition.name, startYear: edition.cvStartYear, issues: own.issues },
-    ...edition.cvParts.flatMap(other),
-    ...edition.cvAnnuals.flatMap(other),
+    ...edition.cvParts.flatMap(other(false)),
+    ...edition.cvAnnuals.flatMap(other(true)),
   ]
 }
 

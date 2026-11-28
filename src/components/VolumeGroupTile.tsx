@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { deckDepth } from '../lib/deckDepth'
 import { useBackOrigin } from '../lib/backOrigin'
 import TileProgress from './TileProgress'
+import StoryLine from './StoryLine'
+import type { ApiStoryLine } from '../api'
 import type { VolumeGroup } from '../lib/volumeGroups'
 
 interface VolumeGroupTileProps {
@@ -16,6 +18,8 @@ interface VolumeGroupTileProps {
    *  turns this off: no "unread" count, and a name that opens the whole volume rather than
    *  an unread view of it that may be empty. */
   unread?: boolean
+  /** The story the comic on the cover is in, where a paperback collects it. */
+  story?: ApiStoryLine | null
 }
 
 /**
@@ -41,7 +45,7 @@ interface VolumeGroupTileProps {
  * unmatched comic has no number either, and the volume's name alone would collide with
  * the name link right beside it, so it says which of the two it is instead.
  */
-export default function VolumeGroupTile({ group, showCount = true, unread = true }: VolumeGroupTileProps) {
+export default function VolumeGroupTile({ group, showCount = true, unread = true, story }: VolumeGroupTileProps) {
   // Read off the page this tile is drawn on rather than passed in: the library and the
   // follows shelf draw the same tile and it has no idea which of them it is on.
   const back = useBackOrigin()
@@ -101,6 +105,7 @@ export default function VolumeGroupTile({ group, showCount = true, unread = true
       >
         {group.shelfName}
       </Link>
+      {story && <StoryLine line={story} />}
       {showCount && unread && <div className="volume-tile__count">{group.books.length} unread</div>}
     </div>
   )

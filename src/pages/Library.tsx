@@ -9,6 +9,7 @@ import { tileLabel } from '../lib/tileLabel'
 import { groupByVolume, groupByArc } from '../lib/volumeGroups'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useHomeUniverse } from '../lib/useHomeUniverse'
+import { tileAnchor, useStoryLines } from '../lib/useStoryLines'
 import VolumeGroupTile from '../components/VolumeGroupTile'
 import ArcGroupTile from '../components/ArcGroupTile'
 
@@ -58,6 +59,7 @@ export default function Library() {
   const hasArcs = unread.some((b) => b.arcs.length > 0)
   const { arcs, rest } = byArc ? groupByArc(unread) : { arcs: [], rest: unread }
   const volumes = groupByVolume(rest)
+  const stories = useStoryLines(volumes.map(tileAnchor))
 
   // The two rails are layers: Unread narrows the universe you are in, and changing either
   // leaves the other where it was. Each writes through the functional form so the other
@@ -139,7 +141,9 @@ export default function Library() {
                   )}
                   {volumes.length > 0 && (
                     <div className="tile-grid">
-                      {volumes.map((group) => <VolumeGroupTile key={group.shelfKey} group={group} />)}
+                      {volumes.map((group) => (
+                        <VolumeGroupTile key={group.shelfKey} group={group} story={stories.lines[tileAnchor(group) ?? '']} />
+                      ))}
                     </div>
                   )}
                 </>

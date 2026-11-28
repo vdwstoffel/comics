@@ -313,10 +313,31 @@ export interface ApiStoryGroup {
   /** The book's page on Penguin Random House, or on Comic Vine. */
   url: string
   coverUrl: string | null
+  /** The title without the run's name its line repeats - "Vol. 3: Resolute". */
+  short?: string
   /** The run's issues in it. */
   issues: ApiStoryIssue[]
+  /** How many of the run's issues it collects that Comic Vine does not list yet. */
+  toCome?: number
   /** A crossover's own book, which prints other series too: all of it, in reading order. */
   readingOrder?: ApiArcIssue[]
+}
+
+/** Which story a comic is in, as a shelf tile says it. Mirrors server/services/storyLine.ts. */
+export interface ApiStoryLine {
+  /** The book's title without the run's name: "Vol. 3: Resolute". */
+  title: string
+  read: number
+  total: number
+  /** How many of the story's issues Comic Vine does not list yet. */
+  toCome: number
+}
+
+/** The next story of a run, announced but not out. Mirrors server/services/storyLine.ts. */
+export interface ApiNextStory {
+  title: string
+  /** When its paperback is on sale. */
+  onSale: string | null
 }
 
 export interface ApiEditionStories {
@@ -1116,9 +1137,19 @@ export const api = {
     json<QueuedResponse>(`/api/editions/${editionId}/issues/${cvIssueId}/download`, pickedRowPost(indexId)),
 
   /** Every gap in this volume the index can fill, in one press. Answers with how many it
-   *  is about to queue; the rows themselves arrive over the following minutes. */
-  downloadAllMissing: (editionId: string | number) =>
-    json<{ queued: number }>(`/api/editions/${editionId}/issues/download-all`, { method: 'POST' }),
+   *  is about to queue; the rows themselves arrive over the following minutes. `issueIds`
+   *  asks it of those issues only - one story's. */
+  downloadAllMissing: (editionId: string | number, issueIds?: number[]) =>
+    json<{ queued: number }>(`/api/editions/${editionId}/issues/download-all`, issueIds
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ issueIds }) }
+      : { method: 'POST' }),
+
+  /** The story each shelf tile is in, for a whole shelf at once. Each anchor is
+   *  `<edition id>:<Comic Vine issue id>`, or a bare edition id for where you are in it -
+   *  which is told the run's next story as well. */
+  getStoryLines: (anchors: string[]) =>
+    json<{ lines: Record<string, ApiStoryLine | null>; next?: Record<string, ApiNextStory | null> }>(
+      `/api/story-lines?at=${anchors.map(encodeURIComponent).join(',')}`),
 
   issueVolume: (issueId: number | string) =>
     json<{ volume: { id: number; name: string | null; startYear: number | null; publisher: string | null; editionName: string | null } | null }>(

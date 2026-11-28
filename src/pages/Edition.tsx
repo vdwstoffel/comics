@@ -22,8 +22,9 @@ import FollowButton from '../components/FollowButton'
 import EditionRun from '../components/EditionRun'
 import VolumeIssueTile from '../components/VolumeIssueTile'
 import StoryGroup from '../components/StoryGroup'
+import StoryLine from '../components/StoryLine'
 import StoryIssueTile from '../components/StoryIssueTile'
-import { booksOfIssues, storySections } from '../lib/storySections'
+import { booksOfIssues, storySections, storyYouAreIn } from '../lib/storySections'
 import type { StoryEntry, StorySection } from '../lib/storySections'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 
@@ -236,6 +237,11 @@ export default function Edition() {
     mutationFn: () => api.downloadAllMissing(id!),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['download'] }),
   })
+  // Get all, asked of one story's gaps: pressed on its paperback in the covers grid.
+  const getStory = useMutation({
+    mutationFn: ({ issueIds }: { key: string; issueIds: number[] }) => api.downloadAllMissing(id!, issueIds),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['download'] }),
+  })
 
   const markAll = useMutation({
     mutationFn: (completed: boolean) => api.putEditionProgress(id!, completed),
@@ -361,6 +367,29 @@ export default function Edition() {
   const isRead = (issue: ApiVolumeIssue) => issue.bookId != null && bookById.get(issue.bookId)?.readState === 'read'
   const sections = showRun && Array.isArray(stories?.groups) ? storySections(runIssues, stories.groups, isRead) : []
   const seriesName = data.edition.seriesName?.trim() || data.edition.cvName || data.edition.name
+  const storyLine = storyYouAreIn(sections, runIssues)
+  const gettableIds = new Set(gettable.map((i) => i.id))
+
+  // A story's own Get: the gaps of it that Get all would take, and nothing it would not.
+  // Another series' issue in a crossover's book has its own Get on its tile.
+  const storyAction = (section: StorySection) => {
+    const missing = section.entries.flatMap((e) => (e.kind === 'issue' && gettableIds.has(e.issue.id) ? [e.issue.id] : []))
+    const asked = getStory.variables?.key === section.key
+    if (missing.length === 0) return asked && getStory.isError ? <span className="story-group__error">{getStory.error.message}</span> : null
+    return (
+      <>
+        <button
+          type="button"
+          className="btn-ghost story-group__get"
+          disabled={getStory.isPending || getAll.isPending}
+          onClick={() => getStory.mutate({ key: section.key, issueIds: missing })}
+        >
+          {asked && getStory.isPending ? 'Queueing…' : `↓ Get ${missing.length} missing`}
+        </button>
+        {asked && getStory.isError && <span className="story-group__error">{getStory.error.message}</span>}
+      </>
+    )
+  }
 
   const extraTiles = runExtras.map((extra) => {
     const b = bookById.get(extra.bookId)
@@ -625,6 +654,7 @@ export default function Edition() {
         </button>
       )}
 
+      {showCarousel && storyLine && <StoryLine line={storyLine} run />}
       {showCarousel ? (
         <EditionRun
           editionId={id!}
@@ -644,7 +674,7 @@ export default function Edition() {
       ) : sections.length > 0 ? (
         <div className="story-groups">
           {sections.map((section) => (
-            <StoryGroup key={section.key} section={section}>
+            <StoryGroup key={section.key} section={section} action={section.kind === 'paperback' ? storyAction(section) : undefined}>
               {section.entries.map((entry) => storyEntry(section, entry))}
             </StoryGroup>
           ))}

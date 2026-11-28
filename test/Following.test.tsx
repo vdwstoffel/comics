@@ -30,6 +30,7 @@ beforeEach(() => {
   vi.spyOn(api, 'getEditions').mockResolvedValue({ editions: [] })
   vi.spyOn(api, 'getReadStates').mockResolvedValue({ readStates: [] })
   vi.spyOn(api, 'getArcs').mockResolvedValue({ arcs: [] })
+  vi.spyOn(api, 'getStoryLines').mockResolvedValue({ lines: {} })
 })
 
 test('a follow with unread issues draws the run, not a waiting tile', async () => {
@@ -515,4 +516,69 @@ test('a browser that will not store the choice still sorts', async () => {
   fireEvent.change(await sortControl(), { target: { value: 'date' } })
   await screen.findAllByRole('link', { name: /Batman/ })
   expect(shelfNames()).toEqual(['Batman', 'Avengers', 'Thor'])
+})
+
+// --- the story a run is in ---------------------------------------------------
+
+const LINE = { title: 'Vol. 2: Stark Raving', read: 1, total: 5, toCome: 0 }
+
+test('a run with a comic to read says which story that comic is in', async () => {
+  vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({ books: [{ ...BOOK, comicvineId: 7006 }] })
+  vi.spyOn(api, 'getFollows').mockResolvedValue({
+    follows: [{ kind: 'volume', refId: 1, name: 'Iron Man', state: 'supplied' }],
+  })
+  const lines = vi.spyOn(api, 'getStoryLines').mockResolvedValue({ lines: { '1:7006': LINE } })
+  show()
+  expect(await screen.findByText('Vol. 2: Stark Raving · 1 of 5 read')).toBeInTheDocument()
+  expect(lines).toHaveBeenCalledWith(['1:7006'])
+})
+
+// With nothing to read, the story you are in is the one worth hearing about: it tells you
+// whether the rest of it is out yet.
+test('a caught-up run says how much of its story is not out yet', async () => {
+  vi.spyOn(api, 'getFollows').mockResolvedValue({
+    follows: [{ kind: 'volume', refId: 1, name: 'Iron Man', state: 'caught-up' }],
+  })
+  const lines = vi.spyOn(api, 'getStoryLines')
+    .mockResolvedValue({ lines: { 1: { ...LINE, read: 3, total: 3, toCome: 2 } } })
+  show()
+  expect(await screen.findByText('Vol. 2: Stark Raving · all read · 2 not out yet')).toBeInTheDocument()
+  expect(lines).toHaveBeenCalledWith(['1'])
+})
+
+test('an arc is a story already, and asks for none', async () => {
+  vi.spyOn(api, 'getFollows').mockResolvedValue({
+    follows: [{ kind: 'arc', refId: 55, name: 'Venom War', state: 'caught-up' }],
+  })
+  const lines = vi.spyOn(api, 'getStoryLines')
+  show()
+  expect(await screen.findByText('Venom War')).toBeInTheDocument()
+  expect(lines).not.toHaveBeenCalled()
+})
+
+test('a caught-up run whose story is out and read names the next one announced', async () => {
+  vi.spyOn(api, 'getFollows').mockResolvedValue({
+    follows: [{ kind: 'volume', refId: 1, name: 'Iron Man', state: 'caught-up' }],
+  })
+  vi.spyOn(api, 'getStoryLines').mockResolvedValue({
+    lines: { 1: { ...LINE, read: 5, total: 5 } },
+    next: { 1: { title: 'Vol. 3: Armor Wars', onSale: '2099-04-01' } },
+  })
+  show()
+  expect(await screen.findByText('Next: Vol. 3: Armor Wars · Out Apr 2099')).toBeInTheDocument()
+  expect(screen.queryByText(/Stark Raving/)).toBeNull()
+})
+
+test('a run with a comic to read is not told the next story', async () => {
+  vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({ books: [{ ...BOOK, comicvineId: 7006 }] })
+  vi.spyOn(api, 'getFollows').mockResolvedValue({
+    follows: [{ kind: 'volume', refId: 1, name: 'Iron Man', state: 'supplied' }],
+  })
+  vi.spyOn(api, 'getStoryLines').mockResolvedValue({
+    lines: { '1:7006': { ...LINE, read: 5, total: 5 } },
+    next: {},
+  })
+  show()
+  expect(await screen.findByText('Vol. 2: Stark Raving · all read')).toBeInTheDocument()
+  expect(screen.queryByText(/^Next:/)).toBeNull()
 })

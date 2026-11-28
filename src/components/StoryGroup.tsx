@@ -1,15 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { StorySection } from '../lib/storySections'
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-/** "Mar 2026" for a book that is out, "Out Feb 2027" for one still to come. */
-export function saleLabel(onSale: string, today = new Date().toISOString().slice(0, 10)): string {
-  const [year, month] = onSale.split('-')
-  const when = `${MONTHS[Number(month) - 1] ?? ''} ${year}`.trim()
-  return onSale > today ? `Out ${when}` : when
-}
+import { saleLabel } from '../lib/saleLabel'
 
 // Past this a blurb is clamped to three lines and opened on request: the covers are what
 // the page is for, and a paperback's blurb can run to a paragraph or three.
@@ -18,6 +10,8 @@ const LONG_BLURB = 240
 interface StoryGroupProps {
   section: StorySection
   children: ReactNode
+  /** What can be done about the story as a whole - getting what is missing of it. */
+  action?: ReactNode
 }
 
 /**
@@ -28,7 +22,7 @@ interface StoryGroupProps {
  * stay out of the way until "More", which opens them with the rest of its blurb in one
  * press: a long run reads as its books first, and you open the one you want.
  */
-export default function StoryGroup({ section, children }: StoryGroupProps) {
+export default function StoryGroup({ section, children, action }: StoryGroupProps) {
   const [more, setMore] = useState(false)
   const long = (section.blurb?.length ?? 0) > LONG_BLURB
   const done = section.total > 0 && section.read === section.total
@@ -62,10 +56,15 @@ export default function StoryGroup({ section, children }: StoryGroupProps) {
           {section.blurb && (
             <p className={`story-group__blurb${long && !more ? ' story-group__blurb--clamped' : ''}`}>{section.blurb}</p>
           )}
-          {(long || section.total > 0) && (
-            <button type="button" className="btn-ghost story-group__more" aria-expanded={more} onClick={() => setMore(!more)}>
-              {more ? 'Less' : 'More'}
-            </button>
+          {(long || section.total > 0 || action) && (
+            <div className="story-group__actions">
+              {(long || section.total > 0) && (
+                <button type="button" className="btn-ghost story-group__more" aria-expanded={more} onClick={() => setMore(!more)}>
+                  {more ? 'Less' : 'More'}
+                </button>
+              )}
+              {action}
+            </div>
           )}
         </div>
       </div>

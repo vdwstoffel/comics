@@ -12,6 +12,8 @@ import EditionSidebar from './EditionSidebar'
 import MissingIssueAction from './MissingIssueAction'
 import ConfirmDeleteDialog from './ConfirmDeleteDialog'
 import IssueEditPanel from './IssueEditPanel'
+import CollectedIn from './CollectedIn'
+import type { CollectedBook } from './CollectedIn'
 import { invalidateReadState } from '../lib/readStateQueries'
 
 interface EditionRunProps {
@@ -32,7 +34,7 @@ interface EditionRunProps {
   stale?: boolean
   cvUrl?: string | null
   /** The paperbacks each issue is collected in, by Comic Vine id. */
-  collectedIn?: Map<number, Array<{ title: string; href: string | null }>>
+  collectedIn?: Map<number, CollectedBook[]>
 }
 
 /**
@@ -194,18 +196,13 @@ export default function EditionRun({
         />
 
         <div className="edition-run__identity" data-testid="issue-identity">
-          {/* Which story this issue is part of: the book that collects it, as the covers
-              view groups it. Two when an issue is split between books. */}
+          {/* Which story this issue is part of. Keyed by its books, so a blurb opened in
+              one story closes as you step into the next. */}
           {current.issueId != null && (collectedIn?.get(current.issueId)?.length ?? 0) > 0 && (
-            <p className="edition-run__collected">
-              {'Collected in '}
-              {collectedIn!.get(current.issueId)!.map((book, n) => (
-                <span key={book.title}>
-                  {n > 0 && ' · '}
-                  {book.href ? <a href={book.href} target="_blank" rel="noreferrer">{book.title}</a> : book.title}
-                </span>
-              ))}
-            </p>
+            <CollectedIn
+              key={collectedIn!.get(current.issueId)!.map((book) => book.title).join('|')}
+              books={collectedIn!.get(current.issueId)!}
+            />
           )}
           <IssueIdentity
             label={current.label}

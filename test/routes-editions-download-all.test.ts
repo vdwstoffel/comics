@@ -242,3 +242,36 @@ test('the walk leaves three seconds between posts', async () => {
     db.close()
   }
 })
+
+// A paperback's own press, in the covers grid: the gaps of one story, by the same rule.
+test('issueIds narrows the press to those issues of the run', async () => {
+  const db = openDb(':memory:')
+  const { edition } = seed(db)
+  const { app, started, fetchPage } = server(db)
+  await app.register(editionRoutes, { fetchPage, bulkDelayMs: 0 })
+
+  const res = await app.inject({
+    method: 'POST', url: `/api/editions/${edition.id}/issues/download-all`, payload: { issueIds: [101, 103, 105] },
+  })
+  await bulkIssueDownloadsIdle()
+
+  // #249 is owned and #253 has no release: only #251 of the three is a Get.
+  expect(res.json()).toEqual({ queued: 1 })
+  expect(started.map((s) => s.issueId)).toEqual([103])
+  await app.close(); db.close()
+})
+
+test('issueIds that are not a list of ids are refused', async () => {
+  const db = openDb(':memory:')
+  const { edition } = seed(db)
+  const { app, started, fetchPage } = server(db)
+  await app.register(editionRoutes, { fetchPage, bulkDelayMs: 0 })
+
+  const res = await app.inject({
+    method: 'POST', url: `/api/editions/${edition.id}/issues/download-all`, payload: { issueIds: '103' },
+  })
+
+  expect(res.statusCode).toBe(400)
+  expect(started).toEqual([])
+  await app.close(); db.close()
+})

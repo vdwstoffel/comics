@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { groupRun, normaliseName } from '../server/lib/storyGroups.js'
+import { groupRun, normaliseName, upcomingBooks } from '../server/lib/storyGroups.js'
 import type { RunVolume } from '../server/lib/storyGroups.js'
 import type { Paperback } from '../server/lib/paperback.js'
 
@@ -195,4 +195,90 @@ test('names agree however they are spelled', () => {
   expect(normaliseName('The Amazing Spider-Man')).toBe(normaliseName('AMAZING SPIDER-MAN'))
   expect(normaliseName('X-Men')).toBe(normaliseName('X-MEN'))
   expect(normaliseName('Batman & Robin')).toBe(normaliseName('Batman and Robin'))
+})
+
+test('a book says how much of its story Comic Vine does not list yet', () => {
+  // Comic Vine lists X-Men (2024) to #27; Vol. 5 is announced as #26-30.
+  const xmen = volume('X-Men', 2024, range(1, 27), 0)
+  const groups = groupRun([xmen], [
+    book('X-Men By Jed Mackay Vol. 4: Ecstasy', '2026-09-01', 'X-Men (2024) #21-25'),
+    book('X-Men By Jed Mackay Vol. 5: Danger Room', '2027-01-19', 'X-Men (2024) #26-30'),
+  ])
+  expect(groups.map((g) => g.toCome)).toEqual([0, 3])
+})
+
+test('an issue still to come that two volumes claim is the earlier one\'s', () => {
+  const xmen = volume('X-Men', 2024, range(1, 31), 0)
+  const groups = groupRun([xmen], [
+    book('X-Men By Jed Mackay Vol. 6: One', '2027-03-01', 'X-Men (2024) #31-36'),
+    book('X-Men By Jed Mackay Vol. 7: Two', '2027-06-01', 'X-Men (2024) #36-40'),
+  ])
+  // #36 is Vol. 6's; Vol. 7 has #37-40 to come and nothing listed, so it is no group yet.
+  expect(groups.map((g) => [g.title, g.toCome])).toEqual([['X-Men By Jed Mackay Vol. 6: One', 5]])
+})
+
+test('a part of an issue is not counted as to come', () => {
+  // Vol. 3 holds Annual #1's B story, and the run lists every issue it names whole.
+  expect(groupRun([ASM, ASM_ANNUAL], [ASM_BOOKS[2]])[0].toCome).toBe(0)
+})
+
+test('a book that names a run without a year counts what is to come only beside what it lists', () => {
+  // DC's habit: no year. #15-19 are listed; the book also names #20, which is not.
+  const batman = volume('Batman', 2025, range(1, 19), 0, 2026)
+  const groups = groupRun([batman], [book('Batman Vol. 4: Nightmare', '2026-11-01', 'Batman #15-20', 'Collects ')])
+  expect(groups.map((g) => g.toCome)).toEqual([1])
+})
+
+test('the next story is the first book of the line announced for issues not out yet', () => {
+  // Comic Vine lists X-Men (2024) to #30: Vol. 6 and Vol. 7 are all still to come.
+  const xmen = volume('X-Men', 2024, range(1, 30), 0)
+  const books = [
+    book('X-Men By Jed Mackay Vol. 7: Two', '2027-06-01', 'X-Men (2024) #36-40'),
+    book('X-Men By Jed Mackay Vol. 5: Danger Room', '2027-01-19', 'X-Men (2024) #26-30'),
+    book('X-Men By Jed Mackay Vol. 6: One', '2027-03-01', 'X-Men (2024) #31-35'),
+  ]
+  expect(groupRun([xmen], books).map((g) => g.title)).toEqual(['X-Men By Jed Mackay Vol. 5: Danger Room'])
+  expect(upcomingBooks([xmen], books)).toEqual([
+    { key: books[2].key, vol: 6, title: 'X-Men By Jed Mackay Vol. 6: One', onSale: '2027-03-01', toCome: 5 },
+    { key: books[0].key, vol: 7, title: 'X-Men By Jed Mackay Vol. 7: Two', onSale: '2027-06-01', toCome: 5 },
+  ])
+})
+
+test('a book whose issues to come another book already names is not the next story', () => {
+  // Vol. 5 is partly out and names #31-32 as to come; the omnibus names only those.
+  const xmen = volume('X-Men', 2024, range(1, 30), 0)
+  const books = [
+    book('X-Men By Jed Mackay Vol. 5: Danger Room', '2027-01-19', 'X-Men (2024) #26-32'),
+    book('X-Men Omnibus', '2027-09-01', 'X-Men (2024) #31-32'),
+  ]
+  expect(upcomingBooks([xmen], books)).toEqual([])
+})
+
+test('a book that names the run without a year is never taken for its next story', () => {
+  // DC's habit: nothing listed to check its date against, and no year to say which Batman.
+  const batman = volume('Batman', 2025, range(1, 19), 0, 2026)
+  expect(upcomingBooks([batman], [book('Batman Vol. 5: Later', '2027-05-01', 'Batman #20-25', 'Collects ')])).toEqual([])
+})
+
+test('a run Comic Vine split in two is one run of numbers to a book that names it once', () => {
+  // Comic Vine: "Thor" #1-6, then "Mortal Thor" #7-13. Marvel: "Thor (2025) #6-10".
+  const thor = volume('Thor', 2025, range(1, 6), 0)
+  const mortal = volume('Mortal Thor', 2025, range(7, 13), 0)
+  const groups = groupRun([thor, mortal], [
+    book('Mortal Thor Vol. 2: Come at the King', '2026-10-20', 'Thor (2025) #6-10'),
+    book('Mortal Thor Vol. 3: Worldwyrm', '2027-03-30', 'Mortal Thor (2025) #11-14'),
+  ])
+  expect(groups.map((g) => [g.issues.map((i) => i.id), g.toCome])).toEqual([[range(6, 10), 0], [[11, 12, 13], 1]])
+})
+
+test('issues none of which is out are the run\'s only where they carry on from it', () => {
+  // Venom (2026) stops at #2; the book is the run before it, a year off.
+  const venom = volume('Venom', 2026, [1, 2], 0)
+  const venomBook = book('Venom Vol. 1: Behind the Masque', '2026-11-17', 'Venom (2025) #250-254')
+  expect(upcomingBooks([venom], [venomBook])).toEqual([])
+  // X-Men stops at #30; #31-35 carries on, and #80 is too far past it to be this run's next.
+  const xmen = volume('X-Men', 2024, range(1, 30), 0)
+  const next = book('X-Men By Jed Mackay Vol. 6: One', '2027-03-01', 'X-Men (2024) #31-35')
+  const far = book('X-Men Vol. 9', '2030-01-01', 'X-Men (2024) #80-84')
+  expect(upcomingBooks([xmen], [next, far]).map((b) => b.title)).toEqual(['X-Men By Jed Mackay Vol. 6: One'])
 })

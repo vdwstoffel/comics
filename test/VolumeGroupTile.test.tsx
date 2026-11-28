@@ -151,3 +151,13 @@ test('an uncollapsed tile still links to its edition', () => {
   render(<MemoryRouter><VolumeGroupTile group={group(2)} /></MemoryRouter>)
   expect(screen.getByRole('link', { name: 'Venom (2025)' })).toHaveAttribute('href', '/edition/9?status=unread')
 })
+
+test('a tile says which story the comic on its cover is in, and nothing when it is in none', () => {
+  const line = { title: 'Vol. 2: Venom War', read: 1, total: 5, toCome: 0 }
+  render(<MemoryRouter><VolumeGroupTile group={group(3)} story={line} /></MemoryRouter>)
+  expect(screen.getByText('Vol. 2: Venom War · 1 of 5 read')).toBeTruthy()
+  cleanup()
+
+  const { container } = render(<MemoryRouter><VolumeGroupTile group={group(3)} story={null} /></MemoryRouter>)
+  expect(container.querySelector('.story-line')).toBeNull()
+})

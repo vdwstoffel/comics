@@ -607,8 +607,11 @@ export default async function editionRoutes(app: App, opts: EditionRouteOpts = {
    * thirty posts from someone else's site, which takes about as long as it sounds; the
    * count is what the button needs to hear, and the rows arriving in the download queue
    * are what shows the rest.
+   *
+   * `issueIds` narrows the press to some of the run - one story's issues, from its
+   * paperback in the covers grid. The rule is the same; it is only asked of fewer gaps.
    */
-  app.post<{ Params: IdParams }>('/api/editions/:id/issues/download-all', async (req, reply) => {
+  app.post<{ Params: IdParams; Body: { issueIds?: unknown } | undefined }>('/api/editions/:id/issues/download-all', async (req, reply) => {
     const edition = getEdition(app.db, Number(req.params.id))
     if (!edition) return reply.code(404).send({ error: 'edition not found' })
     if (!edition.comicvineId) return reply.code(404).send({ error: 'edition has no volume' })
@@ -627,7 +630,13 @@ export default async function editionRoutes(app: App, opts: EditionRouteOpts = {
     // or every Get all would fetch it again.
     const annuals = heldAnnuals(app.db, edition, held.issues)
     for (const annual of annuals) if (findBookByIssue(app.db, annual.id)) owned.add(annual.id)
-    const issues = missingMatchedIssues(app, { edition, issues: [...held.issues, ...annuals], owned })
+    const asked = req.body?.issueIds
+    if (asked !== undefined && !(Array.isArray(asked) && asked.every((id) => Number.isInteger(id)))) {
+      return reply.code(400).send({ error: 'issueIds must be a list of Comic Vine issue ids' })
+    }
+    const only = asked ? new Set(asked as number[]) : null
+    const run = [...held.issues, ...annuals].filter((issue) => !only || only.has(issue.id))
+    const issues = missingMatchedIssues(app, { edition, issues: run, owned })
 
     const result = queueMissingIssues(app, { edition, issues, fetchPage, delayMs: bulkDelayMs })
     if ('already' in result) {

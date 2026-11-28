@@ -684,3 +684,30 @@ test('the arc toggle stays off the unfiltered shelf', async () => {
 
   await waitFor(() => expect(screen.queryByRole('checkbox', { name: /story arcs/i })).toBeNull())
 })
+
+// --- the story a tile is in --------------------------------------------------
+
+test('a volume tile says which story the comic it opens is in, asked once for the shelf', async () => {
+  const books = GROUPED_BOOKS.map((b) => ({ ...b, comicvineId: 5000 + b.id }))
+  groupedFetch(books)
+  const shelf = globalThis.fetch
+  globalThis.fetch = vi.fn(async (url: string) => {
+    if (String(url).includes('/api/story-lines')) {
+      calls.push(String(url))
+      return {
+        ok: true,
+        json: async () => ({
+          lines: { '9:5007': { title: 'Vol. 6: Far Off', read: 1, total: 4, toCome: 2 }, '4:5011': null },
+        }),
+      }
+    }
+    return shelf(url)
+  }) as unknown as typeof fetch
+  renderWithProviders(<Library />, '/?status=unread')
+
+  expect(await screen.findByText('Vol. 6: Far Off · 1 of 4 read · 2 not out yet')).toBeInTheDocument()
+  const asked = calls.filter((c) => c.includes('/api/story-lines'))
+  expect(asked).toHaveLength(1)
+  // The comic on each cover, in its run: #29 of Amazing Spider-Man, #1 of Knull.
+  expect(decodeURIComponent(asked[0])).toContain('at=4:5011,9:5007')
+})
