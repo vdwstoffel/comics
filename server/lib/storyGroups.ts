@@ -20,6 +20,14 @@ export interface RunVolume {
   annual?: boolean
 }
 
+/**
+ * A book as a run is grouped by it: where it came from says how far it leads. A book from
+ * the run's own list on Comic Vine leads - its Epic Collection first (0), then books named
+ * for a story (1) - and `listRange` is what that list says it holds, for a book whose own
+ * record does not say. Penguin Random House's books carry neither.
+ */
+export type RunBook = Paperback & { listRank?: 0 | 1; listRange?: string | null }
+
 export interface PaperbackIssue {
   id: number
   /** "A story", "B-E stories", "material" - set when the book holds only some of it. */
@@ -101,6 +109,17 @@ function onSaleFits(onSale: string | null, issues: RunVolume['issues']): boolean
   return sale >= Math.min(...covers) && sale <= Math.max(...covers) + 3
 }
 
+/**
+ * The names a series in a collecting line can be, spelled as names agree: itself, and what
+ * follows each comma in it. A one-shot named without a number runs into the title after it
+ * - "SPIDER-MAN VERSUS WOLVERINE, WEB OF SPIDER-MAN (1985) #29-32" is Web of Spider-Man -
+ * while "PETER PARKER, THE SPECTACULAR SPIDER-MAN" is the one title it says it is.
+ */
+function namesOf(series: string): string[] {
+  const parts = series.split(',')
+  return parts.map((_, n) => normaliseName(parts.slice(n).join(','))).filter(Boolean)
+}
+
 /** Every series a book's collecting line names, spelled as names agree. */
 export function seriesNamed(book: Paperback): Set<string> {
   const text = collectingText(book.about)
@@ -117,7 +136,7 @@ export function bookNames(book: Paperback, issue: { volumeName?: string; number?
   if (!text || !issue.volumeName) return false
   const name = normaliseName(issue.volumeName)
   return parseCollecting(text).some((c) =>
-    c.series != null && normaliseName(c.series) === name && c.numbers.some((n) => numberKey(n) === numberKey(issue.number)))
+    c.series != null && namesOf(c.series).includes(name) && c.numbers.some((n) => numberKey(n) === numberKey(issue.number)))
 }
 
 /** An issue a book names by number that the run does not list yet, keyed as names agree. */
@@ -136,11 +155,26 @@ interface RunClaims {
  * stops at #25, and those five are the end of the story. Only where the claim is plainly
  * about this run - a year that agrees, or issues of it that the run does list.
  */
-function claimsOnRun(book: Paperback, run: RunVolume[]): RunClaims {
-  const out: RunClaims = { issues: [], unlisted: [] }
+function claimsOnRun(book: RunBook, run: RunVolume[]): RunClaims {
   const text = collectingText(book.about)
-  if (!text) return out
-  const claims = parseCollecting(text)
+  const own = text ? claimsIn(parseCollecting(text), book, run) : { issues: [], unlisted: [] }
+  if (own.issues.length > 0 || own.unlisted.length > 0 || !book.listRange || !run[0]) return own
+  // A record that does not say what it collects - or does, of some other run - is held to
+  // what the run's list says it holds.
+  return claimsIn(parseCollecting(rangeAsCollecting(book.listRange, run[0])), book, run)
+}
+
+/**
+ * A list's range as a collecting line about the run: "#378-380" is "The Amazing
+ * Spider-Man (1963) #378-380". "&" before a number is a comma - "#15 & 293-294" is both.
+ */
+function rangeAsCollecting(range: string, run: RunVolume): string {
+  const numbers = range.replace(/\s*&\s*(?=#?\d)/g, ', ').replace(/^(?=\d)/, '#')
+  return `${run.name}${run.startYear != null ? ` (${run.startYear})` : ''} ${numbers}`
+}
+
+function claimsIn(claims: ReturnType<typeof parseCollecting>, book: Paperback, run: RunVolume[]): RunClaims {
+  const out: RunClaims = { issues: [], unlisted: [] }
   // In a line that gives years, a story out of an issue named without one is a giveaway
   // - "Amazing Spider-Man #1000/Queen in Black #1 CGD 2026 (Amazing Spider-Man story)" -
   // never the run's own #1000. A whole run named without one is only the line being terse:
@@ -153,7 +187,8 @@ function claimsOnRun(book: Paperback, run: RunVolume[]): RunClaims {
     .filter((n) => !Number.isNaN(n)))
   for (const claim of claims) {
     if (claim.year == null && dated && claim.part != null) continue
-    const name = normaliseName(claim.series ?? seriesFromTitle(book.title))
+    const names = namesOf(claim.series ?? seriesFromTitle(book.title))
+    const name = names.find((n) => run.some((v) => normaliseName(v.name) === n)) ?? names[0]
     const listed = new Set<string>()
     let ours = false
     for (const volume of run) {
@@ -191,18 +226,34 @@ function claimsOnRun(book: Paperback, run: RunVolume[]): RunClaims {
 }
 
 interface Resolved {
-  book: Paperback
+  book: RunBook
   line: ReturnType<typeof lineOf>
   claims: PaperbackIssue[]
   unlisted: Unlisted[]
 }
 
+/** An Epic Collection by its line and story, without its number or its printing. Null for any other book. */
+function epicKey(title: string): string | null {
+  if (!/epic collection/i.test(title)) return null
+  return normaliseName(title.replace(/\s*\[[^\]]*\]/g, '').replace(/(epic collection)\s*vol(?:ume|\.)?\s*\d+\s*:/i, '$1:'))
+}
+
+/** What a volume of a line is called past its number: "Copycats" of "Catwoman Vol. 1: Copycats". */
+function subtitleOf(title: string): string {
+  return normaliseName(title.replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/^.*?\bVol(?:ume|\.)?\s*\d+\s*[:.-]?\s*/i, ''))
+}
+
 /**
  * Every book that names the run at all - by issues it lists, or by issues still to come -
- * with a hardcover and its paperback, or two printings, taken as the one book they are.
+ * with a hardcover and its paperback, or two printings, taken as the one book they are:
+ * the same volume of the same line, under the same name or one with none. Two of a line's
+ * volumes with the same number and different names are two books - Catwoman's numbers
+ * start again at Vol. 1 with each new writer.
  */
-function resolveBooks(run: RunVolume[], books: Paperback[]): Resolved[] {
-  const seen = new Set<string>()
+function resolveBooks(run: RunVolume[], books: RunBook[]): Resolved[] {
+  const seenNames = new Set<string>()
+  const seenVols = new Map<string, string[]>()
+  const seenEpics = new Set<string>()
   return books
     .map((book) => {
       const { issues: claims, unlisted } = claimsOnRun(book, run)
@@ -210,9 +261,25 @@ function resolveBooks(run: RunVolume[], books: Paperback[]): Resolved[] {
     })
     .filter((r) => r.claims.length > 0 || r.unlisted.length > 0)
     .filter((r) => {
-      const key = r.line ? `${r.line.key}#${r.line.vol}` : normaliseName(r.book.title)
-      if (seen.has(key)) return false
-      seen.add(key)
+      // An Epic Collection printed again is the one book, numbered or not: Penguin Random
+      // House's "Epic Collection: Assassin Nation [New Printing]" is the list's "Epic
+      // Collection Vol. 19: Assassin Nation".
+      const epic = epicKey(r.book.title)
+      if (epic) {
+        if (seenEpics.has(epic)) return false
+        seenEpics.add(epic)
+      }
+      if (!r.line) {
+        const key = normaliseName(r.book.title)
+        if (seenNames.has(key)) return false
+        seenNames.add(key)
+        return true
+      }
+      const vol = `${r.line.key}#${r.line.vol}`
+      const name = subtitleOf(r.book.title)
+      const names = seenVols.get(vol) ?? []
+      if (names.some((n) => n === name || n === '' || name === '')) return false
+      seenVols.set(vol, [...names, name])
       return true
     })
 }
@@ -233,26 +300,54 @@ function primaryLineOf(resolved: Resolved[]): string | null {
  * one-off, an omnibus reprinting five of the line's volumes) take only what the line
  * leaves, the smallest first.
  *
+ * A run with a list of its own on Comic Vine is grouped by that list first: its Epic
+ * Collection in volume order, then the books named for a story - the line most of them
+ * are in by volume, the rest smallest first. Penguin Random House's books take only what
+ * the list leaves. Any of those but the Epic Collection holding fewer than two of the run's
+ * own issues is left out: in a list with no headings to say so, that is an anthology
+ * reprinting one - "Thanos Loses" holds Secret Wars #8 - and from Penguin Random House it is
+ * an omnibus picking up an annual the list left.
+ *
  * An issue split between books - "#11 (A story)" in one, "#11 (B-E stories)" in another
  * - is in each, marked with its part. But a part is dropped wherever some book has the
  * whole issue: Immortal Thor Vol. 3's "#1 (G.O.D.S. bonus page)" does not pull #1 out of
  * Vol. 1.
  */
-export function groupRun(run: RunVolume[], books: Paperback[]): PaperbackGroup[] {
+export function groupRun(run: RunVolume[], books: RunBook[]): PaperbackGroup[] {
   const resolved = resolveBooks(run, books).filter((r) => r.claims.length > 0)
-  const primary = primaryLineOf(resolved)
+  const annual = new Set(run.filter((v) => v.annual).flatMap((v) => v.issues.map((i) => i.id)))
+  const hasList = resolved.some((r) => r.book.listRank != null)
+  // Held to two of the run's own issues - of what it is left once the books before it
+  // have theirs: an omnibus naming #186-206 is no story of #206 alone.
+  const heldToTwo = (r: Resolved) => r.book.listRank === 1 || (hasList && r.book.listRank == null)
+  const epics = resolved.filter((r) => r.book.listRank === 0)
+  const named = resolved.filter((r) => r.book.listRank === 1)
+  const others = resolved.filter((r) => r.book.listRank == null)
+  const primary = primaryLineOf(epics) ?? primaryLineOf(named) ?? primaryLineOf(resolved)
 
-  const wholeCount = (r: (typeof resolved)[number]) => r.claims.filter((c) => c.part == null).length
+  const inLine = (r: Resolved) => r.line?.key === primary
+  const onSale = (a: Resolved, b: Resolved) => (a.book.onSale ?? '').localeCompare(b.book.onSale ?? '')
+  const byVol = (a: Resolved, b: Resolved) => (a.line?.vol ?? Infinity) - (b.line?.vol ?? Infinity) || onSale(a, b)
+  const wholeCount = (r: Resolved) => r.claims.filter((c) => c.part == null).length
+  const smallestFirst = (a: Resolved, b: Resolved) => wholeCount(a) - wholeCount(b) || onSale(a, b)
   const ordered = [
-    ...resolved.filter((r) => r.line?.key === primary).sort((a, b) => a.line!.vol - b.line!.vol),
-    ...resolved
-      .filter((r) => r.line?.key !== primary)
-      .sort((a, b) => wholeCount(a) - wholeCount(b) || (a.book.onSale ?? '').localeCompare(b.book.onSale ?? '')),
+    ...epics.sort(byVol),
+    ...named.filter(inLine).sort(byVol),
+    ...named.filter((r) => !inLine(r)).sort(smallestFirst),
+    ...others.filter(inLine).sort(byVol),
+    ...others.filter((r) => !inLine(r)).sort(smallestFirst),
   ]
 
   const wholeIn = new Map<number, string>()
+  const left = new Set<string>()
   for (const r of ordered) {
-    for (const c of r.claims) if (c.part == null && !wholeIn.has(c.id)) wholeIn.set(c.id, r.book.key)
+    const mine = r.claims.filter((c) => c.part == null && !wholeIn.has(c.id)).map((c) => c.id)
+    // One that falls short takes nothing, and what it would have had is the next book's.
+    if (heldToTwo(r) && new Set(mine.filter((id) => !annual.has(id))).size < 2) {
+      left.add(r.book.key)
+      continue
+    }
+    for (const id of mine) wholeIn.set(id, r.book.key)
   }
   // An issue still to come that two volumes both claim is the earlier one's, as a listed
   // one is.
@@ -262,7 +357,9 @@ export function groupRun(run: RunVolume[], books: Paperback[]): PaperbackGroup[]
   }
 
   const groups: PaperbackGroup[] = []
+  const held: Resolved[] = []
   for (const r of ordered) {
+    if (left.has(r.book.key)) continue
     const issues = new Map<number, PaperbackIssue>()
     for (const c of r.claims) {
       if (c.part == null) {
@@ -272,9 +369,10 @@ export function groupRun(run: RunVolume[], books: Paperback[]): PaperbackGroup[]
       }
     }
     if (issues.size === 0) continue
+    held.push(r)
     groups.push({
       key: r.book.key,
-      vol: r.line?.key === primary ? r.line.vol : null,
+      vol: inLine(r) ? r.line!.vol : null,
       title: r.book.title,
       onSale: r.book.onSale,
       blurb: blurbText(r.book.about),
@@ -284,6 +382,10 @@ export function groupRun(run: RunVolume[], books: Paperback[]): PaperbackGroup[]
       toCome: r.unlisted.filter((u) => toComeIn.get(u.key) === r.book.key).length,
     })
   }
+  // A line whose numbers start again - two Vol. 1s - cannot be stood in volume order, so its
+  // books stand by the first issue each holds, as a one-off does.
+  const vols = held.filter(inLine).map((r) => r.line!.vol)
+  if (new Set(vols).size < vols.length) for (const g of groups) g.vol = null
   return groups
 }
 

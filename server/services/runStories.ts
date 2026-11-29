@@ -1,12 +1,13 @@
 import type { Paperback } from '../lib/paperback.js'
 import { bookNames, groupRun, normaliseName, seriesNamed } from '../lib/storyGroups.js'
-import type { PaperbackGroup } from '../lib/storyGroups.js'
+import type { PaperbackGroup, RunVolume } from '../lib/storyGroups.js'
+import { interleaveByDate } from '../lib/runAnnuals.js'
 import { arcIdsOfIssues } from '../models/arcs.js'
 import { getRunPaperbacks } from '../models/paperbacks.js'
 import { runVolumes } from './paperbackLookup.js'
 import { heldOrReadArc, withLibraryState } from './arcView.js'
 import type { ArcIssueView } from './arcView.js'
-import type { ComicVineClient } from '../lib/comicvine.js'
+import type { ComicVineClient, CvArcIssue, CvStoryArc } from '../lib/comicvine.js'
 import type { Db, Edition } from '../types.js'
 
 export interface PaperbackView {
@@ -37,23 +38,45 @@ export function shortTitle(title: string): string {
   return /\bVol(?:ume|\.)?\s*\d+.*$/i.exec(title)?.[0] ?? title
 }
 
+// Arcs not held yet are asked of Comic Vine while the page waits, so a page view asks for
+// this many at most; the rest are read on a later view.
+const ARC_READS_PER_VIEW = 6
+
+/** Reads arcs: any held one, and up to a budget of ones that have to be asked for. */
+export function arcReader(db: Db, cv: ComicVineClient | null, budget = ARC_READS_PER_VIEW) {
+  let left = budget
+  return async (arcId: number) => {
+    const held = await heldOrReadArc(db, null, arcId)
+    if (held || !cv || left <= 0) return held
+    left -= 1
+    return heldOrReadArc(db, cv, arcId)
+  }
+}
+
 /**
- * Everything a crossover's own book prints, in the order it is read, or nothing for a book
- * that prints only the run.
+ * Everything a book prints, in the order it is read, where that is more than the run - or
+ * nothing for a book that prints only the run.
  *
- * Penguin Random House says what is in the book - "Amazing Spider-Man (2025) #23-27, Venom
- * (2025) #255-257, ..." - but not which comic each of those is, nor in what order they are
- * read. Comic Vine's arc knows both, so it is looked up for that and for nothing else: an
- * issue is drawn only when the book's own list names it, and the arc groups nothing. A
- * book whose list names no other series - Batman Vol. 5: Zero Year, though every issue in
+ * Penguin Random House or Comic Vine's record says what is in the book - "Amazing
+ * Spider-Man (1963) #289-294, Web of Spider-Man (1985) #29-32, Peter Parker, the
+ * Spectacular Spider-Man (1976) #131-132" - but not which comic each of those is, nor in
+ * what order they are read. Comic Vine's arcs know both, so they are looked up for that
+ * and for nothing else. Every arc the book's own issues are in is read, because a book can
+ * hold several stories and only one of them cross over: Epic Collection Vol. 17 is #289-292
+ * on its own, then Kraven's Last Hunt through all three titles. Another series' issue is
+ * drawn only when the book's own list names it, and stands where its arc reads it -
+ * after the run's issue before it there, or ahead of the first that follows. An issue no
+ * arc places is not drawn: there is nothing to say which comic it is.
+ *
+ * A book whose list names no other series - Batman Vol. 5: Zero Year, though every issue in
  * it is a crossover's - never asks.
  */
 async function readingOrderOf(
   db: Db,
-  cv: ComicVineClient | null,
+  readArc: (arcId: number) => Promise<CvStoryArc | undefined>,
   book: Paperback,
   group: PaperbackGroup,
-  run: { names: Set<string>; volumeIds: Set<number> },
+  run: { names: Set<string>; volumeIds: Set<number>; volumes: RunVolume[] },
 ): Promise<ArcIssueView[] | undefined> {
   if (![...seriesNamed(book)].some((name) => !run.names.has(name))) return undefined
   const own = new Set(group.issues.map((i) => i.id))
@@ -62,13 +85,34 @@ async function readingOrderOf(
   const isRun = (issue: { volumeId?: number; volumeName?: string }) =>
     (issue.volumeId != null && run.volumeIds.has(issue.volumeId)) || run.names.has(normaliseName(issue.volumeName ?? ''))
 
-  for (const arcId of arcIdsOfIssues(db, [...own]).get(group.issues[0].id) ?? []) {
-    const arc = await heldOrReadArc(db, cv, arcId)
-    if (!arc || ![...own].every((id) => arc.issues.some((a) => a.id === id))) continue
-    const printed = arc.issues.filter((a) => (isRun(a) ? own.has(a.id) : bookNames(book, a)))
-    if (printed.some((a) => !isRun(a))) return withLibraryState(db, printed)
+  const before = new Map<number, CvArcIssue[]>()
+  const after = new Map<number, CvArcIssue[]>()
+  const placed = new Set<number>()
+  const arcIds = [...new Set([...arcIdsOfIssues(db, [...own]).values()].flat())]
+  for (const arcId of arcIds) {
+    const arc = await readArc(arcId)
+    if (!arc) continue
+    let last: number | null = null
+    let waiting: CvArcIssue[] = []
+    for (const issue of arc.issues) {
+      if (isRun(issue)) {
+        if (!own.has(issue.id)) continue
+        if (waiting.length > 0) before.set(issue.id, [...(before.get(issue.id) ?? []), ...waiting])
+        waiting = []
+        last = issue.id
+      } else if (!placed.has(issue.id) && bookNames(book, issue)) {
+        placed.add(issue.id)
+        if (last == null) waiting.push(issue)
+        else after.set(last, [...(after.get(last) ?? []), issue])
+      }
+    }
   }
-  return undefined
+  if (placed.size === 0) return undefined
+
+  // The run's issues in the order the run has them, its annuals where they came out.
+  const of = (v: RunVolume) => v.issues.filter((i) => own.has(i.id)).map((i) => ({ ...i, volumeName: v.name }))
+  const ordered = interleaveByDate(run.volumes.filter((v) => !v.annual).flatMap(of), run.volumes.filter((v) => v.annual).flatMap(of), (i) => i.coverDate)
+  return withLibraryState(db, ordered.flatMap((issue) => [...(before.get(issue.id) ?? []), issue, ...(after.get(issue.id) ?? [])]))
 }
 
 /**
@@ -84,12 +128,14 @@ export async function runStories(db: Db, cv: ComicVineClient | null, edition: Ed
   const runIs = {
     names: new Set(run.map((v) => normaliseName(v.name))),
     volumeIds: new Set([volumeId, ...edition.cvParts.map((p) => p.volumeId), ...edition.cvAnnuals.map((a) => a.volumeId)]),
+    volumes: run,
   }
+  const readArc = arcReader(db, cv)
 
   const groups: PaperbackView[] = []
   for (const g of groupRun(run, books)) {
     const book = books.find((b) => b.key === g.key)!
-    const readingOrder = await readingOrderOf(db, cv, book, g, runIs)
+    const readingOrder = await readingOrderOf(db, readArc, book, g, runIs)
     groups.push({
       key: g.key,
       vol: g.vol,

@@ -78,7 +78,7 @@ interface CvResult {
   description?: string
   image?: CvImage
   volume?: { name?: string; id?: number }
-  first_issue?: { name?: string | null }
+  first_issue?: { id?: number; name?: string | null }
   publisher?: { name?: string }
   person_credits?: CvPerson[]
   character_credits?: CvNamedItem[]
@@ -298,10 +298,23 @@ export interface CvIssueText {
   coverUrl?: string
 }
 
+/** A volume as a list of collected editions links it: often one book alone, sometimes a line. */
+export interface CvVolumeFirstIssue {
+  id: number
+  name?: string
+  count: number
+  firstIssueId?: number
+}
+
 export interface ComicVineClient {
   search(query: string, type?: string): Promise<CvSearchResult[]>
   searchIssueNames(query: string): Promise<CvNamedIssue[]>
   listVolumeIssueTexts(volumeId: number | string): Promise<CvIssueText[]>
+  /** Many issues with their descriptions, a hundred to a request; an id Comic Vine does not
+   *  know is left out. For books, which are a run's collected editions, not a run. */
+  listIssueTextsByIds(ids: number[]): Promise<Array<CvIssueText & { volumeName?: string }>>
+  /** Many volumes' first issue and how many issues each holds, a hundred to a request. */
+  listVolumeFirstIssues(ids: number[]): Promise<CvVolumeFirstIssue[]>
   searchVolumes(query: string): Promise<CvVolumeMatch[]>
   getIssue(id: number | string): Promise<CvIssue>
   getVolume(id: number | string): Promise<CvVolume>
@@ -444,6 +457,30 @@ export function createComicVine({ apiKey, fetchImpl = fetch, now = () => Date.no
         siteUrl: r.site_detail_url,
         coverUrl: r.image?.small_url || r.image?.thumb_url,
       }]))
+    },
+    async listIssueTextsByIds(ids) {
+      const found = await byIds('/issues/', 'id,issue_number,name,cover_date,store_date,description,site_detail_url,image,volume', ids)
+      return ids.flatMap((id) => {
+        const r = found.get(id)
+        return r ? [{
+          id,
+          number: r.issue_number,
+          name: r.name ?? undefined,
+          coverDate: r.cover_date,
+          storeDate: r.store_date,
+          description: r.description ?? undefined,
+          siteUrl: r.site_detail_url,
+          coverUrl: r.image?.small_url || r.image?.thumb_url,
+          volumeName: r.volume?.name,
+        }] : []
+      })
+    },
+    async listVolumeFirstIssues(ids) {
+      const found = await byIds('/volumes/', 'id,name,count_of_issues,first_issue', ids)
+      return ids.flatMap((id) => {
+        const r = found.get(id)
+        return r ? [{ id, name: r.name, count: r.count_of_issues ?? 0, firstIssueId: r.first_issue?.id }] : []
+      })
     },
     async searchVolumes(query) {
       const data = await get('/search/', {

@@ -15,7 +15,7 @@ const VENOM = 167333
 
 let app: FastifyInstance, editionId: number
 let fetchPage: ReturnType<typeof vi.fn>
-let cv: { searchIssueNames: ReturnType<typeof vi.fn>; listVolumeIssueTexts: ReturnType<typeof vi.fn> }
+let cv: Record<'searchIssueNames' | 'listVolumeIssueTexts' | 'getVolume' | 'listIssueTextsByIds' | 'listVolumeFirstIssues', ReturnType<typeof vi.fn>>
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -45,7 +45,14 @@ beforeEach(async () => {
     if (!page) throw new Error(`404 ${url}`)
     return page
   })
-  cv = { searchIssueNames: vi.fn(async () => []), listVolumeIssueTexts: vi.fn(async () => []) }
+  cv = {
+    searchIssueNames: vi.fn(async () => []),
+    listVolumeIssueTexts: vi.fn(async () => []),
+    // A run with no list of its own on Comic Vine, unless a test gives it one.
+    getVolume: vi.fn(async () => ({ name: 'The Amazing Spider-Man', descriptionHtml: '<p>A run.</p>' })),
+    listIssueTextsByIds: vi.fn(async () => []),
+    listVolumeFirstIssues: vi.fn(async () => []),
+  }
   await app.register(storyRoutes, { fetchPage, pauseMs: 0, cv })
 
   const edition = upsertEdition(app.db, { name: 'Amazing Spider-Man (2025)', folder: 'asm' })
@@ -336,4 +343,78 @@ test('a run with nothing announced past what is out has no next story', async ()
     shelved(1, 'Amazing Spider-Man Vol. 1: Get Back Up', '2025-12-09', 'Amazing Spider-Man (2025) #1-5'),
   ])
   expect((await lines(String(editionId))).next).toEqual({ [editionId]: null })
+})
+
+// --- the run's own list on Comic Vine ----------------------------------------
+
+const LIST = `<p>The run.</p><h2>Collected Editions</h2><h4>Epic Collection:</h4><ul>
+<li>Vol. 1: <a href="/epic-1/4050-500/" data-ref-id="4050-500">Get Back Up</a> (#1-5)</li>
+<li>Vol. 3: Hunted (#11-15)</li></ul>
+<p>Complete, Ultimate &amp; Deluxe:</p><ul>
+<li><a href="/death-spiral/4000-9002/" data-ref-id="4000-9002">Death Spiral</a> (#6-10)</li></ul>
+<p>Omnibuses:</p><ul><li><a href="/omni/4000-9003/">Volume One</a> (#1-30)</li></ul>`
+
+test('a run with a list of its own on Comic Vine is grouped by it, each book from its own record', async () => {
+  cv.getVolume.mockResolvedValue({ name: 'The Amazing Spider-Man', descriptionHtml: LIST })
+  cv.listVolumeFirstIssues.mockResolvedValue([{ id: 500, name: 'ASM Epic Collection: Get Back Up', count: 1, firstIssueId: 9001 }])
+  cv.listIssueTextsByIds.mockResolvedValue([
+    { id: 9001, name: 'Volume 1', storeDate: '2020-01-15', coverUrl: 'https://cv/epic1.jpg', siteUrl: 'https://cv/epic1/',
+      description: 'The start.<br><br>Collecting AMAZING SPIDER-MAN (2025) #1-5.' },
+    { id: 9002, name: 'Death Spiral', storeDate: '2021-01-15', coverUrl: null, siteUrl: 'https://cv/ds/',
+      description: 'Collecting AMAZING SPIDER-MAN (2025) #6-10, VENOM (2025) #1-2.' },
+  ])
+
+  await stories()
+  const body = await settled()
+
+  // The Epic Collection in volume order, then the story book; Penguin Random House's two,
+  // which hold the same issues, take nothing the list left. The omnibus is not read at all.
+  expect(body.groups.map((g: { title: string; vol: number | null }) => [g.title, g.vol])).toEqual([
+    ['The Amazing Spider-Man Epic Collection Vol. 1: Get Back Up', 1],
+    ['The Amazing Spider-Man Epic Collection Vol. 3: Hunted', 3],
+    ['Death Spiral', null],
+  ])
+  expect(body.groups[0]).toMatchObject({ coverUrl: 'https://cv/epic1.jpg', url: 'https://cv/epic1/', blurb: 'The start.' })
+  expect(body.groups[0].issues.map((i: { id: number }) => i.id)).toEqual([1001, 1002, 1003, 1004, 1005])
+  // A book the list links no record for is the list's: its name and its issues, no cover.
+  expect(body.groups[1]).toMatchObject({ coverUrl: null })
+  expect(body.groups[1].issues.map((i: { id: number }) => i.id)).toEqual([1011, 1012, 1013, 1014, 1015])
+  // Every record in one request, and the omnibus never asked for.
+  expect(cv.listIssueTextsByIds).toHaveBeenCalledTimes(1)
+  expect(cv.listIssueTextsByIds).toHaveBeenCalledWith([9001, 9002])
+})
+
+test('a list Comic Vine will not give leaves the run to Penguin Random House', async () => {
+  cv.getVolume.mockRejectedValue(new Error('Comic Vine error 107'))
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  await stories()
+  const body = await settled()
+  expect(body.groups.map((g: { title: string }) => g.title)).toEqual([
+    'Amazing Spider-Man Vol. 1: Get Back Up', 'Amazing Spider-Man Vol. 2: Through The Gates Of Hell',
+  ])
+})
+
+test('a book holding several stories reads another series where the one that crosses over does', async () => {
+  // #1-2 are a story of their own; #3-4 are a crossover with Venom, which the book prints too.
+  PAGES['https://www.penguinrandomhouse.com/books/1/'] = bookPage(1, 'Amazing Spider-Man Vol. 1: Get Back Up', '2025-12-09', 'Amazing Spider-Man (2025) #1-4, Venom (2025) #255-256')
+  cacheArc(app.db, 7001, {
+    id: 7001, name: 'Kraven\'s Last Hunt',
+    issues: [
+      // Read ahead of the run's first issue in the arc, so it stands ahead of #3.
+      { id: 9255, number: '255', volumeName: 'Venom', volumeId: VENOM },
+      { id: 1003, number: '3', volumeName: 'The Amazing Spider-Man', volumeId: ASM },
+      { id: 1004, number: '4', volumeName: 'The Amazing Spider-Man', volumeId: ASM },
+      { id: 9256, number: '256', volumeName: 'Venom', volumeId: VENOM },
+      // In the arc, not in the book.
+      { id: 9257, number: '257', volumeName: 'Venom', volumeId: VENOM },
+    ],
+  })
+  try {
+    await stories()
+    const body = await settled()
+    const book = body.groups.find((g: { key: string }) => g.key === 'prh:1')
+    expect(book.readingOrder.map((i: { id: number }) => i.id)).toEqual([1001, 1002, 9255, 1003, 1004, 9256])
+  } finally {
+    PAGES['https://www.penguinrandomhouse.com/books/1/'] = bookPage(1, 'Amazing Spider-Man Vol. 1: Get Back Up', '2025-12-09', 'Amazing Spider-Man (2025) #1-5')
+  }
 })

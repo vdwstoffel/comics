@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
-import { groupRun, normaliseName, upcomingBooks } from '../server/lib/storyGroups.js'
-import type { RunVolume } from '../server/lib/storyGroups.js'
+import { bookNames, groupRun, normaliseName, upcomingBooks } from '../server/lib/storyGroups.js'
+import type { RunBook, RunVolume } from '../server/lib/storyGroups.js'
 import type { Paperback } from '../server/lib/paperback.js'
 
 // The books are Penguin Random House's, as listed on 2026-11-22; the runs are Comic Vine's.
@@ -281,4 +281,108 @@ test('issues none of which is out are the run\'s only where they carry on from i
   const next = book('X-Men By Jed Mackay Vol. 6: One', '2027-03-01', 'X-Men (2024) #31-35')
   const far = book('X-Men Vol. 9', '2030-01-01', 'X-Men (2024) #80-84')
   expect(upcomingBooks([xmen], [next, far]).map((b) => b.title)).toEqual(['X-Men By Jed Mackay Vol. 6: One'])
+})
+
+// --- a run's own list on Comic Vine ------------------------------------------
+
+/** A book from the run's own list: its record, where it has one, and where the list puts it. */
+const listed = (title: string, rank: 0 | 1, range: string | null, collecting?: string): RunBook => ({
+  key: `cvl:${nextWork++}`, title, onSale: '2020-01-01', format: null, isbn: null, url: 'https://cv/', coverUrl: null,
+  about: collecting ? `A blurb.<br><br>Collecting ${collecting}` : '', listRank: rank, listRange: range,
+})
+
+const OLD_ASM = volume('The Amazing Spider-Man', 1963, range(1, 60), 0)
+
+test('a run\'s list leads: its Epic Collection, then its story books, then Penguin Random House', () => {
+  const groups = groupRun([OLD_ASM], [
+    // Penguin Random House's Masterworks would take #31-40 were it first.
+    book('Marvel Masterworks: The Amazing Spider-Man Vol. 4', '2025-08-19', 'AMAZING SPIDER-MAN (1963) #31-40'),
+    book('Marvel Masterworks: The Amazing Spider-Man Vol. 6', '2025-09-19', 'AMAZING SPIDER-MAN (1963) #51-60'),
+    listed('The Amazing Spider-Man Epic Collection Vol. 2: Great Responsibility', 0, '#18-38'),
+    listed('The Amazing Spider-Man Epic Collection Vol. 1: Great Power', 0, '#1-17'),
+    listed('The Amazing Spider-Man Epic Collection Vol. 3: Spider-Man No More', 0, '#39-52'),
+    listed('The Original Kraven Saga', 1, '#15-20'),
+  ])
+  expect(groups.map((g) => [g.title, g.vol, g.issues.length])).toEqual([
+    ['The Amazing Spider-Man Epic Collection Vol. 1: Great Power', 1, 17],
+    ['The Amazing Spider-Man Epic Collection Vol. 2: Great Responsibility', 2, 21],
+    ['The Amazing Spider-Man Epic Collection Vol. 3: Spider-Man No More', 3, 14],
+    // What the list leaves: #53-60.
+    ['Marvel Masterworks: The Amazing Spider-Man Vol. 6', null, 8],
+  ])
+})
+
+test('a book\'s own record says what it prints; the list\'s range stands in only where it says nothing of the run', () => {
+  const groups = groupRun([OLD_ASM], [
+    // The record names Web of Spider-Man too: the book is everything it prints.
+    listed('The Amazing Spider-Man Epic Collection Vol. 3: Spider-Man No More', 0, '#39-52',
+      'AMAZING SPIDER-MAN (1963) #39-44, WEB OF SPIDER-MAN (1985) #1-2'),
+    listed('The Amazing Spider-Man Epic Collection Vol. 4: The Goblin Lives', 0, '#45 & 53-55'),
+  ])
+  expect(groups.map((g) => g.issues.map((i) => i.id))).toEqual([range(39, 44), [45, 53, 54, 55]])
+})
+
+test('a story book holding a single issue of the run is an anthology reprinting it, and is left out', () => {
+  const secretWars = volume('Secret Wars', 2015, range(1, 9), 0)
+  const groups = groupRun([secretWars], [
+    listed('Thanos Loses', 1, '#8'),
+    listed('Secret Wars', 1, null, 'SECRET WARS (2015) #0-9'),
+  ])
+  expect(groups.map((g) => [g.title, g.issues.length])).toEqual([['Secret Wars', 9]])
+})
+
+test('a line whose numbers start again keeps both its Vol. 1s, and stands them by their first issue', () => {
+  const catwoman = volume('Catwoman', 2018, range(1, 50), 0)
+  const groups = groupRun([catwoman], [
+    listed('Catwoman Vol. 1: Copycats', 1, '#1-6'),
+    listed('Catwoman Vol. 2: Far from Gotham', 1, '#7-13'),
+    listed('Catwoman Vol. 1: Dangerous Liaisons', 1, '#39-44'),
+    listed('Catwoman Vol. 2: Cat International', 1, '#45-50'),
+  ])
+  expect(groups.map((g) => [g.title, g.vol])).toEqual([
+    ['Catwoman Vol. 1: Copycats', null], ['Catwoman Vol. 1: Dangerous Liaisons', null],
+    ['Catwoman Vol. 2: Far from Gotham', null], ['Catwoman Vol. 2: Cat International', null],
+  ])
+})
+
+test('a hardcover and its paperback are still one book, named or not', () => {
+  const batman = volume('Batman', 2011, range(1, 12), 0)
+  const groups = groupRun([batman], [
+    listed('Batman Vol. 1: The Court of Owls', 1, '#1-7'),
+    book('Batman Vol. 1: The Court of Owls (The New 52)', '2012-05-01', 'BATMAN #1-7', 'Collects '),
+    book('Batman Vol. 2', '2013-01-01', 'BATMAN #8-12', 'Collects '),
+  ])
+  expect(groups.map((g) => g.title)).toEqual(['Batman Vol. 1: The Court of Owls', 'Batman Vol. 2'])
+})
+
+test('an Epic Collection printed again is the list\'s book, not a second one', () => {
+  const annual = { ...volume('The Amazing Spider-Man Annual', 1964, [23], 900), annual: true }
+  const groups = groupRun([OLD_ASM, annual], [
+    listed('The Amazing Spider-Man Epic Collection Vol. 2: Great Responsibility', 0, '#18-38'),
+    book('Amazing Spider-Man Epic Collection: Great Responsibility [New Printing]', '2024-05-14',
+      'AMAZING SPIDER-MAN (1963) #18-38, AMAZING SPIDER-MAN ANNUAL (1964) #23'),
+  ])
+  expect(groups.map((g) => g.title)).toEqual(['The Amazing Spider-Man Epic Collection Vol. 2: Great Responsibility'])
+})
+
+test('beside a list, a Penguin Random House book holding an annual and nothing more is left out', () => {
+  const annual = { ...volume('The Amazing Spider-Man Annual', 1964, [22, 23], 900), annual: true }
+  const groups = groupRun([OLD_ASM, annual], [
+    listed('The Amazing Spider-Man Epic Collection Vol. 1: Great Power', 0, '#1-17'),
+    book('Amazing Spider-Man Brick', '2024-01-01', 'AMAZING SPIDER-MAN ANNUAL (1964) #22-23, AMAZING SPIDER-MAN (1963) #17'),
+    book('Amazing Spider-Man Omnibus Vol. 2', '2024-01-01', 'AMAZING SPIDER-MAN (1963) #18-30'),
+  ])
+  expect(groups.map((g) => [g.title, g.issues.length])).toEqual([
+    ['The Amazing Spider-Man Epic Collection Vol. 1: Great Power', 17], ['Amazing Spider-Man Omnibus Vol. 2', 13],
+  ])
+})
+
+test('a one-shot named without a number does not hide the series after it', () => {
+  const asm = volume('The Amazing Spider-Man', 1963, range(289, 294), 0)
+  const kraven = book('The Amazing Spider-Man Epic Collection Vol. 17: Kraven\'s Last Hunt', '2020-01-01',
+    'AMAZING SPIDER-MAN (1963) #289-294, SPIDER-MAN VERSUS WOLVERINE, WEB OF SPIDER-MAN (1985) #29-32 and PETER PARKER, THE SPECTACULAR SPIDER-MAN (1976) #131-132.')
+  expect(bookNames(kraven, { volumeName: 'Web of Spider-Man', number: '31' })).toBe(true)
+  expect(bookNames(kraven, { volumeName: 'Peter Parker, the Spectacular Spider-Man', number: '131' })).toBe(true)
+  expect(bookNames(kraven, { volumeName: 'Spectacular Spider-Man', number: '131' })).toBe(true)
+  expect(groupRun([asm], [kraven])[0].issues).toHaveLength(6)
 })

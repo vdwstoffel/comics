@@ -161,9 +161,13 @@ CREATE TABLE IF NOT EXISTS paperback (
 -- The books a lookup for a run found, by the run's Comic Vine volume - candidates, not
 -- answers: lib/storyGroups decides what each one holds. Rewritten whole by each lookup,
 -- and stamped in run_paperback_check, which is what says a run has been looked up at all.
+-- A book from the run's own list on Comic Vine carries its rank there - 0 its Epic
+-- Collection, 1 a book named for a story - and the issues the list says it holds.
 CREATE TABLE IF NOT EXISTS run_paperback (
   volume_id     INTEGER NOT NULL,
   paperback_key TEXT NOT NULL,
+  list_rank     INTEGER,
+  list_range    TEXT,
   PRIMARY KEY (volume_id, paperback_key)
 );
 CREATE TABLE IF NOT EXISTS run_paperback_check (
@@ -533,6 +537,14 @@ export function openDb(dbPath: string): Db {
   // before it read back with none, which is true - none of them were collections.
   if (!columnsOf(db, 'download_queue').includes('collection_id')) {
     db.exec('ALTER TABLE download_queue ADD COLUMN collection_id INTEGER')
+  }
+
+  // Runs looked up before the run's own list on Comic Vine was read. Each run's look is
+  // forgotten once, so its next view looks again and finds its list.
+  if (!columnsOf(db, 'run_paperback').includes('list_rank')) {
+    db.exec('ALTER TABLE run_paperback ADD COLUMN list_rank INTEGER')
+    db.exec('ALTER TABLE run_paperback ADD COLUMN list_range TEXT')
+    db.exec('DELETE FROM run_paperback_check')
   }
 
   // A collection table made before it counted parts. Every collection then was one zip,

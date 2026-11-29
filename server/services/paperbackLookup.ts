@@ -1,4 +1,6 @@
 import { collectingText } from '../lib/collectingLine.js'
+import { pickStoryEditions, readCollectedEditions } from '../lib/collectedEditions.js'
+import type { StoryEdition } from '../lib/collectedEditions.js'
 import { fetchPrhPage, parseBookPage, parseSearchResults, searchUrl, bookUrl } from '../lib/prh.js'
 import type { Paperback } from '../lib/paperback.js'
 import { groupRun, lineOf, normaliseName } from '../lib/storyGroups.js'
@@ -7,6 +9,8 @@ import { createComicVine } from '../lib/comicvine.js'
 import type { ComicVineClient } from '../lib/comicvine.js'
 import { createMutex } from '../lib/mutex.js'
 import { getPaperback, savePaperback, setRunPaperbacks } from '../models/paperbacks.js'
+import type { ListPlace } from '../models/paperbacks.js'
+import { cacheVolumeRecord, getCachedVolumeRecord } from '../models/volumeRecord.js'
 import { getCachedVolumeIssues } from '../models/volumeIssues.js'
 import { listBooksByEdition } from '../models/books.js'
 import { getEdition } from '../models/editions.js'
@@ -36,7 +40,13 @@ const MAX_GAP_SEARCHES = 8
 // Comic Vine keeps a run's paperbacks as issues of a volume of their own, sometimes two.
 const MAX_CV_TRADE_VOLUMES = 3
 
-type TradeReader = Pick<ComicVineClient, 'searchIssueNames' | 'listVolumeIssueTexts'>
+// The run's own list of collected editions: one volume of collected editions can be a whole
+// line of books, and is read for the one the list means. Past this many such volumes the
+// rest are left as the list describes them.
+const MAX_LINE_VOLUMES = 10
+
+type TradeReader = Pick<ComicVineClient,
+  'searchIssueNames' | 'listVolumeIssueTexts' | 'getVolume' | 'listIssueTextsByIds' | 'listVolumeFirstIssues'>
 
 export interface LookupOptions {
   /** Injected so tests never touch the network. */
@@ -175,6 +185,89 @@ async function comicVineTrades(cv: TradeReader, edition: Edition, run: RunVolume
   return books
 }
 
+/**
+ * The books of the run's own "Collected Editions" list on Comic Vine - the ones the run is
+ * grouped by: its Epic Collection, then books named for a story (lib/collectedEditions).
+ *
+ * Each is read from its own record, which says everything it prints - Maximum Carnage is
+ * ASM #378-380 and three other series besides - with its cover and its blurb. All of them
+ * in a request or two, however long the list: one for the volumes it links, one for the
+ * books. A book the list links no record for, or whose record cannot be found, is kept as
+ * the list describes it, a name and the issues it holds.
+ *
+ * Keyed by the run, `cvl:<run volume>:<book>`: two runs' lists can name one book two ways,
+ * and the name is what places it in a line.
+ */
+async function listedBooks(db: Db, cv: TradeReader, edition: Edition, maxAgeMs: number): Promise<Array<{ book: Paperback; place: ListPlace }>> {
+  const volumeId = edition.comicvineId!
+  // The list is edited by hand, so it is read again with each look rather than once.
+  let record = getCachedVolumeRecord(db, volumeId, maxAgeMs)
+  if (!record) {
+    record = await cv.getVolume(volumeId)
+    cacheVolumeRecord(db, volumeId, record)
+  }
+  const picked = pickStoryEditions(readCollectedEditions(record.descriptionHtml ?? ''), edition.cvName ?? edition.name)
+  if (picked.length === 0) return []
+
+  // A volume of one book is that book. A volume that is a line of them is read for the one
+  // the list means, by the number it ends on: "... Book 3" is its #3.
+  const volumeIds = [...new Set(picked.flatMap((p) => (p.ref?.kind === 'volume' ? [p.ref.id] : [])))]
+  const volumes = new Map((await cv.listVolumeFirstIssues(volumeIds)).map((v) => [v.id, v]))
+  const lines = new Map<number, Awaited<ReturnType<TradeReader['listVolumeIssueTexts']>>>()
+  const issueOf = new Map<StoryEdition, number>()
+  for (const p of picked) {
+    if (!p.ref) continue
+    if (p.ref.kind === 'issue') {
+      issueOf.set(p, p.ref.id)
+      continue
+    }
+    const volume = volumes.get(p.ref.id)
+    if (!volume) continue
+    if (volume.count <= 1) {
+      if (volume.firstIssueId != null) issueOf.set(p, volume.firstIssueId)
+      continue
+    }
+    const n = /(?:vol(?:ume|\.)?|book)\s*(\d+)\s*$/i.exec(p.text)?.[1]
+    if (n == null) continue
+    if (!lines.has(volume.id)) {
+      if (lines.size >= MAX_LINE_VOLUMES) continue
+      lines.set(volume.id, await cv.listVolumeIssueTexts(volume.id))
+    }
+    const hit = lines.get(volume.id)!.find((i) => (i.number ?? '').replace(/^0+(?=\d)/, '') === n)
+    if (hit) issueOf.set(p, hit.id)
+  }
+  const texts = new Map((await cv.listIssueTextsByIds([...new Set(issueOf.values())])).map((t) => [t.id, t]))
+
+  return picked.map((p) => {
+    const text = texts.get(issueOf.get(p) ?? -1)
+    const place: ListPlace = { rank: p.rank, range: p.range }
+    if (!text) {
+      return {
+        place,
+        book: {
+          key: `cvl:${volumeId}:${normaliseName(p.title).replace(/ /g, '-')}`,
+          title: p.title, onSale: null, format: null, about: '', isbn: null, coverUrl: null,
+          // Where the list that names it is.
+          url: edition.cvSiteUrl ?? `https://comicvine.gamespot.com/volume/4050-${volumeId}/`,
+        },
+      }
+    }
+    return {
+      place,
+      book: {
+        key: `cvl:${volumeId}:${text.id}`,
+        title: p.title,
+        onSale: text.storeDate ?? text.coverDate ?? null,
+        format: null,
+        about: text.description ?? '',
+        isbn: null,
+        url: text.siteUrl ?? `https://comicvine.gamespot.com/issue/4000-${text.id}/`,
+        coverUrl: text.coverUrl ?? null,
+      },
+    }
+  })
+}
+
 /** Look a run up and save what was found. Throws when PRH cannot be read. */
 export async function lookupPaperbacks(db: Db, edition: Edition, opts: LookupOptions = {}): Promise<void> {
   const volumeId = edition.comicvineId
@@ -206,7 +299,22 @@ export async function lookupPaperbacks(db: Db, edition: Edition, opts: LookupOpt
     return book
   }
 
+  // The run's own list first: where it has one, it leads (lib/storyGroups). Never failing
+  // the look - Penguin Random House's answer stands without it.
   const found = new Map<string, Paperback>()
+  const listed = new Map<string, ListPlace>()
+  if (cv) {
+    try {
+      for (const { book, place } of await listedBooks(db, cv, edition, RECHECK_AFTER_MS)) {
+        savePaperback(db, book, now().toISOString())
+        found.set(book.key, book)
+        listed.set(book.key, place)
+      }
+    } catch (err) {
+      console.warn(`paperbacks: the list of collected editions for volume ${volumeId} could not be read:`, err)
+    }
+  }
+
   const search = async (query: string) => {
     for (const workId of parseSearchResults(await get(searchUrl(query)))) {
       const book = await readBook(workId)
@@ -241,7 +349,7 @@ export async function lookupPaperbacks(db: Db, edition: Edition, opts: LookupOpt
     }
   }
 
-  setRunPaperbacks(db, volumeId, [...found.keys()], now().toISOString())
+  setRunPaperbacks(db, volumeId, [...found.keys()], now().toISOString(), listed)
 }
 
 export interface PaperbackLookups {
