@@ -10,7 +10,7 @@ import ReadingSection from '../src/pages/settings/ReadingSection'
 import HomeSection from '../src/pages/settings/HomeSection'
 
 const SETTINGS = {
-  downloadConcurrency: 1, comicVineApiKey: 'stored-key', hidePageBar: false,
+  downloadConcurrency: 1, comicVineApiKey: 'stored-key', hidePageBar: false, followingLayout: 'covers',
   defaultUniverse: null, starWarsTitles: ['Star Wars', 'Vader'],
 }
 /* The sidebar tests draw the whole app, which brings the download bar with it; nothing
@@ -388,6 +388,17 @@ test('choosing a default universe saves it', async () => {
   await waitFor(() => expect(posted).toContain('PATCH /api/settings'))
   expect(JSON.parse(bodies[bodies.length - 1])).toEqual({ defaultUniverse: 'Star Wars' })
   await waitFor(() => expect(select).toHaveValue('Star Wars'))
+})
+
+test('the Following layout starts as covers, and choosing rows saves it', async () => {
+  homeFetch(null)
+  draw(<HomeSection />)
+  const select = await screen.findByLabelText(/following layout/i)
+  await waitFor(() => expect(select).toHaveValue('covers'))
+  expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Covers', 'Rows'])
+  fireEvent.change(select, { target: { value: 'rows' } })
+  await waitFor(() => expect(posted).toContain('PATCH /api/settings'))
+  expect(JSON.parse(bodies[bodies.length - 1])).toEqual({ followingLayout: 'rows' })
 })
 
 test('the Star Wars list shows one title per line, and Save sends the edited lines', async () => {

@@ -855,7 +855,9 @@ img {
   text-decoration: underline;
 }
 
+/* A summary is saved one paragraph a line; pre-line shows the breaks and still wraps. */
 .edition-header__summary {
+  white-space: pre-line;
   color: var(--muted);
   font-size: 0.9375rem;
   max-width: 640px;
@@ -3916,6 +3918,7 @@ textarea.input:hover:not(:focus) {
 
 .issue-detail__summary {
   color: var(--text);
+  white-space: pre-line;
 }
 
 .issue-detail__show-toggle {
@@ -4964,8 +4967,11 @@ textarea.input:hover:not(:focus) {
 
 /* The title and the shelf's one control, on a line. The title's own bottom margin moves
    to the row, or the select would centre against a box taller than the words. Wraps
-   under the title on a phone rather than squeezing it. */
+   under the title on a phone rather than squeezing it. The select is only there on the
+   Available tab; the min-height is its height, so the tabs below do not jump up a few
+   pixels when switching to Coming soon takes it away. */
 .following-header {
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5064,6 +5070,89 @@ textarea.input:hover:not(:focus) {
   text-decoration: underline;
 }
 .follow-item__unfollow:hover { color: var(--text); }
+
+/* --- Following as rows: one follow a line, cover left, its comic's story beside it --- */
+
+.follow-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.follow-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px 0;
+}
+
+.follow-row:first-child { padding-top: 0; }
+.follow-row + .follow-row { border-top: 1px solid var(--border); }
+
+/* The grid's own cell width, so a cover is the size it is on the shelf. */
+.follow-row__cover {
+  flex: 0 0 168px;
+}
+
+/* The tile's name and caption are said beside it, in full. A blank keeps only its Find:
+   the sentence it carried in the grid is the row's line now. */
+.follow-row__cover .volume-tile__name,
+.follow-row__cover .story-line,
+.follow-row__cover .follow-waiting__name,
+.follow-row__cover .follow-waiting__status {
+  display: none;
+}
+
+.follow-row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.follow-row__name {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.follow-row__name a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.follow-row__name a:hover { text-decoration: underline; }
+
+.follow-row__meta {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* Clamped: a Comic Vine summary runs from a line to several paragraphs, and an even page
+   of rows reads better than one that is mostly the longest blurb. The issue page has the
+   whole of it. */
+.follow-row__summary {
+  margin: 4px 0 0;
+  white-space: pre-line;
+  max-width: 72ch;
+  line-height: 1.5;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.follow-row__body .follow-item__unfollow { margin-top: 8px; }
+
+@media (max-width: 560px) {
+  .follow-row { gap: 14px; }
+  .follow-row__cover { flex-basis: 104px; }
+  .follow-row__summary { -webkit-line-clamp: 4; line-clamp: 4; }
+}
 
 /* The same pill the header's Upload button is, because it is the same kind of control:
    one deliberate action, named in a word. Outline when you do not follow the thing,

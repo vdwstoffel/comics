@@ -2,7 +2,7 @@ import { test, expect, vi } from 'vitest'
 import Fastify from 'fastify'
 import settingsRoutes from '../server/routes/settings.js'
 import { openDb } from '../server/db.js'
-import { getDownloadConcurrency, getComicVineKey, getHidePageBar } from '../server/models/settings.js'
+import { getDownloadConcurrency, getComicVineKey, getHidePageBar, getFollowingLayout } from '../server/models/settings.js'
 import type { Config } from '../server/config.js'
 import { DEFAULT_STAR_WARS_TITLES, applyStarWarsTitles, isStarWarsName } from '../server/lib/universe.js'
 
@@ -37,7 +37,7 @@ test('a fresh install reports the default', async () => {
   try {
     const res = await t.app.inject({ url: '/api/settings' })
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ downloadConcurrency: 1, comicVineApiKey: '', hidePageBar: false, defaultUniverse: null, starWarsTitles: DEFAULT_STAR_WARS_TITLES })
+    expect(res.json()).toEqual({ downloadConcurrency: 1, comicVineApiKey: '', hidePageBar: false, followingLayout: 'covers', defaultUniverse: null, starWarsTitles: DEFAULT_STAR_WARS_TITLES })
   } finally { await t.cleanup() }
 })
 
@@ -48,7 +48,7 @@ test('a change is persisted and echoed back', async () => {
       method: 'PATCH', url: '/api/settings', payload: { downloadConcurrency: 3 },
     })
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ downloadConcurrency: 3, comicVineApiKey: '', hidePageBar: false, defaultUniverse: null, starWarsTitles: DEFAULT_STAR_WARS_TITLES })
+    expect(res.json()).toEqual({ downloadConcurrency: 3, comicVineApiKey: '', hidePageBar: false, followingLayout: 'covers', defaultUniverse: null, starWarsTitles: DEFAULT_STAR_WARS_TITLES })
     expect(getDownloadConcurrency(t.db)).toBe(3)
     expect((await t.app.inject({ url: '/api/settings' })).json().downloadConcurrency).toBe(3)
   } finally { await t.cleanup() }
@@ -171,7 +171,7 @@ test('a patch that names only one setting leaves the other alone', async () => {
     await t.app.inject({ method: 'PATCH', url: '/api/settings', payload: { comicVineApiKey: 'abc123' } })
 
     const res = await t.app.inject({ url: '/api/settings' })
-    expect(res.json()).toEqual({ downloadConcurrency: 4, comicVineApiKey: 'abc123', hidePageBar: false, defaultUniverse: null, starWarsTitles: DEFAULT_STAR_WARS_TITLES })
+    expect(res.json()).toEqual({ downloadConcurrency: 4, comicVineApiKey: 'abc123', hidePageBar: false, followingLayout: 'covers', defaultUniverse: null, starWarsTitles: DEFAULT_STAR_WARS_TITLES })
   } finally { await t.cleanup() }
 })
 
@@ -222,6 +222,30 @@ test('a patch with a good number and a bad key keeps the number and rejects the 
     expect(getDownloadConcurrency(t.db)).toBe(3)
     expect(getComicVineKey(t.db)).toBe('')
     expect(t.wake).toHaveBeenCalled()
+  } finally { await t.cleanup() }
+})
+
+test('the Following layout is persisted and echoed back', async () => {
+  const t = await setup()
+  try {
+    const res = await t.app.inject({
+      method: 'PATCH', url: '/api/settings', payload: { followingLayout: 'rows' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().followingLayout).toBe('rows')
+    expect(getFollowingLayout(t.db)).toBe('rows')
+    expect((await t.app.inject({ url: '/api/settings' })).json().followingLayout).toBe('rows')
+  } finally { await t.cleanup() }
+})
+
+test('a Following layout that is neither covers nor rows is refused, and nothing changes', async () => {
+  const t = await setup()
+  try {
+    for (const followingLayout of ['list', true, null, 1]) {
+      const res = await t.app.inject({ method: 'PATCH', url: '/api/settings', payload: { followingLayout } })
+      expect(res.statusCode).toBe(400)
+    }
+    expect(getFollowingLayout(t.db)).toBe('covers')
   } finally { await t.cleanup() }
 })
 
@@ -326,7 +350,7 @@ test('hiding the page bar leaves the other settings alone', async () => {
     const res = await t.app.inject({
       method: 'PATCH', url: '/api/settings', payload: { hidePageBar: true },
     })
-    expect(res.json()).toEqual({ downloadConcurrency: 4, comicVineApiKey: '', hidePageBar: true, defaultUniverse: null, starWarsTitles: DEFAULT_STAR_WARS_TITLES })
+    expect(res.json()).toEqual({ downloadConcurrency: 4, comicVineApiKey: '', hidePageBar: true, followingLayout: 'covers', defaultUniverse: null, starWarsTitles: DEFAULT_STAR_WARS_TITLES })
   } finally { await t.cleanup() }
 })
 

@@ -1,5 +1,5 @@
 import { test, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import Following from '../src/pages/Following'
@@ -12,11 +12,11 @@ const BOOK = {
   shelfKey: 'edition:1', shelfName: 'Iron Man', shelfVolumeId: null, shelfEditionId: 1,
 }
 
-function show() {
+function show(at = '/following') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter><Following /></MemoryRouter>
+      <MemoryRouter initialEntries={[at]}><Following /></MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -31,7 +31,15 @@ beforeEach(() => {
   vi.spyOn(api, 'getReadStates').mockResolvedValue({ readStates: [] })
   vi.spyOn(api, 'getArcs').mockResolvedValue({ arcs: [] })
   vi.spyOn(api, 'getStoryLines').mockResolvedValue({ lines: {} })
+  vi.spyOn(api, 'getSettings').mockResolvedValue(SETTINGS)
 })
+
+const SETTINGS = {
+  downloadConcurrency: 1, comicVineApiKey: '', hidePageBar: false, followingLayout: 'covers' as const,
+  defaultUniverse: null, starWarsTitles: [],
+}
+/** The Following layout set to one follow a line. */
+const asRows = () => vi.spyOn(api, 'getSettings').mockResolvedValue({ ...SETTINGS, followingLayout: 'rows' })
 
 test('a follow with unread issues draws the run, not a waiting tile', async () => {
   vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({ books: [BOOK] })
@@ -241,6 +249,22 @@ function solicited(headline: string, week: string, coverUrl: string | null = nul
   }
 }
 
+/** A calendar of several weeks, one solicitation each, soonest first. */
+function calendar(...rows: Array<[headline: string, week: string]>) {
+  return {
+    publishers: [{
+      name: 'Marvel',
+      weeks: rows.map(([headline, week]) => ({
+        week,
+        issues: [{
+          sourceId: headline, headline, seriesName: headline, number: '16',
+          releaseDate: week, coverUrl: null, siteUrl: 'https://example.test', creators: null,
+        }],
+      })),
+    }],
+  }
+}
+
 const CAUGHT_UP = {
   kind: 'volume' as const, refId: 1, name: 'Iron Man', state: 'caught-up' as const,
   edition: { name: 'Iron Man (2020)', seriesName: 'Iron Man', cvName: 'Iron Man', cvStartYear: 2020 },
@@ -297,7 +321,18 @@ function headings(): string[] {
   return [...document.querySelectorAll('.shelf-heading')].map((h) => h.textContent ?? '')
 }
 
-/** A shelf of four, one in each of the states the headings sort on. */
+/** The tab bar's labels, and which one is selected. */
+function tabs(): string[] {
+  return screen.getAllByRole('tab').map((t) => t.textContent ?? '')
+}
+const openTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }))
+const sortControl = () => screen.findByRole('combobox', { name: 'Sort' })
+
+/**
+ * A shelf of five, one in each of the states the tabs and headings sort on: a comic on the
+ * shelf, an issue that is out, one solicited for the next release Wednesday, one for the
+ * Wednesday after, and one nobody has dated.
+ */
 function mixedShelf() {
   vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({
     books: [{
@@ -314,20 +349,26 @@ function mixedShelf() {
         want: { id: 2, number: '7', name: null, seriesName: 'Iron Man', coverDate: null }, queued: false,
       },
       { kind: 'volume', refId: 4, name: 'Venom', state: 'supplied' },
+      {
+        kind: 'volume', refId: 5, name: 'Daredevil', state: 'caught-up',
+        edition: { name: 'Daredevil (2022)', seriesName: 'Daredevil', cvName: 'Daredevil', cvStartYear: 2022 },
+      },
     ],
   })
-  vi.spyOn(api, 'getUpcoming').mockResolvedValue(solicited('Iron Man (2020) #16', '2026-10-28'))
+  vi.spyOn(api, 'getUpcoming').mockResolvedValue(calendar(
+    ['Iron Man (2020) #16', '2026-10-28'],
+    ['Daredevil (2022) #10', '2026-11-04'],
+  ))
 }
 
-// Alphabetically these are Avengers, Iron Man, Thor, Venom. By what you can do with them
-// they are the comic on the shelf, the one that is out, the dated wait, and the rest.
-test('the shelf is headed by what exists, what has a date, and what has neither', async () => {
+test('the shelf is two tabs, opening on what is available', async () => {
   mixedShelf()
   show()
-  // Waiting on the calendar: until it answers, the dated follow has no date to sort on.
-  await screen.findByText('Next: 28 Oct 2026')
-  expect(headings()).toEqual(['Available', 'Coming soon', 'No date yet'])
-  expect(shelfNames()).toEqual(['Venom', 'Thor', 'Iron Man', 'Avengers'])
+  await screen.findAllByRole('link', { name: /Venom/ })
+  expect(tabs()).toEqual(['Available', 'Coming soon'])
+  expect(screen.getByRole('tab', { name: 'Available' })).toHaveAttribute('aria-selected', 'true')
+  // The tab names the list, so the list carries no heading of its own.
+  expect(headings()).toEqual([])
 })
 
 // Published, just not here - so it is drawn beside the comics you can open, and behind
@@ -335,12 +376,65 @@ test('the shelf is headed by what exists, what has a date, and what has neither'
 test('an issue that is out but not posted joins the available runs, after them', async () => {
   mixedShelf()
   show()
+  await screen.findAllByRole('link', { name: /Venom/ })
+  expect(shelfNames()).toEqual(['Venom', 'Thor'])
+  expect(document.querySelector('.volume-tile__name')).toHaveTextContent('Venom')
+  expect(document.querySelector('.follow-waiting__name')).toHaveTextContent('Thor')
+})
+
+// Alphabetically the waits are Avengers, Daredevil, Iron Man. Iron Man lands on the next
+// release Wednesday; Daredevil the week after, and Avengers cannot say.
+test('Coming soon is next week, then everything later, dated before undated', async () => {
+  mixedShelf()
+  show()
+  await screen.findAllByRole('link', { name: /Venom/ })
+  openTab('Coming soon')
   await screen.findByText('Next: 28 Oct 2026')
-  const available = document.querySelectorAll('section')[0]!
-  expect(available.querySelector('.volume-tile__name')).toHaveTextContent('Venom')
-  expect(available.querySelector('.follow-waiting__name')).toHaveTextContent('Thor')
-  expect(document.querySelectorAll('section')[2]!.querySelectorAll('.follow-waiting__name'))
-    .toHaveLength(1)
+  expect(headings()).toEqual(['Next', 'Later'])
+  const [next, later] = document.querySelectorAll('section')
+  expect(next!.querySelectorAll('.follow-item')).toHaveLength(1)
+  expect(next).toHaveTextContent('Iron Man')
+  expect(shelfNames()).toEqual(['Iron Man', 'Daredevil', 'Avengers'])
+  expect(later).toHaveTextContent('Next: 4 Nov 2026')
+})
+
+test('the tab chosen is kept in the address, so a reload keeps it', async () => {
+  mixedShelf()
+  show('/following?tab=coming')
+  expect(await screen.findByText('Next: 28 Oct 2026')).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Coming soon' })).toHaveAttribute('aria-selected', 'true')
+})
+
+// Sorting moves Available and nothing else: Coming soon is in date order already.
+test('the sort is offered on Available alone', async () => {
+  mixedShelf()
+  show()
+  await screen.findAllByRole('link', { name: /Venom/ })
+  expect(await sortControl()).toBeInTheDocument()
+  openTab('Coming soon')
+  await screen.findByText('Next: 28 Oct 2026')
+  expect(screen.queryByRole('combobox', { name: 'Sort' })).not.toBeInTheDocument()
+})
+
+// An empty first tab would hide the only follows there are behind a click.
+test('with nothing available the shelf opens on Coming soon', async () => {
+  vi.spyOn(api, 'getFollows').mockResolvedValue({ follows: [CAUGHT_UP] })
+  vi.spyOn(api, 'getUpcoming').mockResolvedValue(solicited('Iron Man (2020) #16', '2026-10-28'))
+  show()
+  expect(await screen.findByText('Next: 28 Oct 2026')).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Coming soon' })).toHaveAttribute('aria-selected', 'true')
+})
+
+// Asked for by name, Available is shown even when empty - and says so rather than
+// bouncing back to the tab that has something.
+test('an empty Available tab chosen on purpose stays chosen and says why it is empty', async () => {
+  vi.spyOn(api, 'getFollows').mockResolvedValue({ follows: [CAUGHT_UP] })
+  vi.spyOn(api, 'getUpcoming').mockResolvedValue(solicited('Iron Man (2020) #16', '2026-10-28'))
+  show()
+  await screen.findByText('Next: 28 Oct 2026')
+  openTab('Available')
+  expect(await screen.findByText(/nothing you follow has an issue out/i)).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Available' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('a follow whose issue is out offers to go and find it', async () => {
@@ -406,9 +500,10 @@ test('a heading with nothing under it is not drawn', async () => {
   vi.spyOn(api, 'getFollows').mockResolvedValue({
     follows: [{ kind: 'volume', refId: 1, name: 'Iron Man', state: 'dormant' }],
   })
+  vi.spyOn(api, 'getUpcoming').mockResolvedValue(solicited('Captain America (2025) #16', '2026-10-28'))
   show()
   await screen.findByText(/finish an issue to pull the next/i)
-  expect(headings()).toEqual(['No date yet'])
+  expect(headings()).toEqual(['Later'])
 })
 
 test('a dated follow draws the solicited cover, over the publisher\'s page', async () => {
@@ -432,7 +527,7 @@ test('a dated follow the calendar gave no art for keeps the dated blank', async 
   vi.spyOn(api, 'getUpcoming').mockResolvedValue(solicited('Iron Man (2020) #16', '2026-10-28'))
   show()
   expect(await screen.findByText('Next: 28 Oct 2026')).toBeInTheDocument()
-  expect(headings()).toEqual(['Coming soon'])
+  expect(headings()).toEqual(['Next'])
   expect(document.querySelector('.follow-upcoming')).toBeNull()
 })
 
@@ -447,7 +542,7 @@ test('a dormant follow is not given a cover by a solicitation its tile never sho
   )
   show()
   await screen.findByText(/finish an issue to pull the next/i)
-  expect(headings()).toEqual(['No date yet'])
+  expect(headings()).toEqual(['Later'])
   expect(document.querySelector('.follow-upcoming')).toBeNull()
 })
 
@@ -473,8 +568,6 @@ function datedShelf() {
     ],
   })
 }
-
-const sortControl = () => screen.findByRole('combobox', { name: 'Sort' })
 
 test('Available starts in name order, as it always was', async () => {
   datedShelf()
@@ -581,4 +674,104 @@ test('a run with a comic to read is not told the next story', async () => {
   show()
   expect(await screen.findByText('Vol. 2: Stark Raving · all read')).toBeInTheDocument()
   expect(screen.queryByText(/^Next:/)).toBeNull()
+})
+
+// --- Rows: one follow a line on Available, its cover beside the story of that comic.
+
+const STORY = 'Tony Stark takes on the Mandarin, and the armor is not enough.'
+
+test('covers stay the layout until the settings ask for rows', async () => {
+  vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({ books: [{ ...BOOK, summary: STORY }] })
+  vi.spyOn(api, 'getFollows').mockResolvedValue({
+    follows: [{ kind: 'volume', refId: 1, name: 'Iron Man', state: 'supplied' }],
+  })
+  show()
+  await screen.findByRole('link', { name: /Iron Man #6/ })
+  expect(document.querySelector('.follow-row')).toBeNull()
+  expect(screen.queryByText(STORY)).not.toBeInTheDocument()
+})
+
+test('as rows, a run is its cover beside its name, its issue, and that comic\'s story', async () => {
+  asRows()
+  vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({ books: [{ ...BOOK, summary: STORY }] })
+  vi.spyOn(api, 'getFollows').mockResolvedValue({
+    follows: [{ kind: 'volume', refId: 1, name: 'Iron Man', state: 'supplied' }],
+  })
+  show()
+  expect(await screen.findByText(STORY)).toBeInTheDocument()
+  const row = document.querySelector('.follow-row')!
+  // The cover still opens the comic, as it does on the shelf.
+  expect(within(row as HTMLElement).getByRole('link', { name: 'Iron Man #6' })).toHaveAttribute('href', '/read/9')
+  expect(row.querySelector('.follow-row__name a')).toHaveAttribute('href', '/edition/1?status=unread')
+  expect(row.querySelector('.follow-row__meta')).toHaveTextContent('#6')
+  expect(within(row as HTMLElement).getByRole('button', { name: /unfollow iron man/i })).toBeInTheDocument()
+})
+
+test('as rows, an arc names the series and issue its next comic is in', async () => {
+  asRows()
+  vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({
+    books: [{ ...BOOK, arcs: ['Dark Reign'], editionName: 'Iron Man (2020)', summary: STORY }],
+  })
+  vi.spyOn(api, 'getFollows').mockResolvedValue({
+    follows: [{ kind: 'arc', refId: 77, name: 'Dark Reign', state: 'supplied' }],
+  })
+  show()
+  await screen.findByText(STORY)
+  expect(document.querySelector('.follow-row__name')).toHaveTextContent('Dark Reign')
+  expect(document.querySelector('.follow-row__meta')).toHaveTextContent('Iron Man (2020) #6')
+})
+
+// The blank keeps its control - controls belong on the cover blank - and its sentence
+// moves beside it, where the rows say everything else.
+test('as rows, an issue that is out keeps its Find on the blank, its sentence beside it', async () => {
+  asRows()
+  vi.spyOn(api, 'getFollows').mockResolvedValue({
+    follows: [{
+      kind: 'volume', refId: 7, name: 'Thor', state: 'wanted',
+      want: { id: 1145551, number: '4', name: null, seriesName: 'Thor', coverDate: '2026-01-01' },
+      queued: false,
+    }],
+  })
+  show()
+  const find = await screen.findByRole('button', { name: /find thor #4/i })
+  expect(find.closest('.follow-row__cover')).not.toBeNull()
+  expect(document.querySelector('.follow-row__meta')).toHaveTextContent('#4 is out — not posted yet')
+})
+
+test('rows are for Available alone; Coming soon stays a grid of covers', async () => {
+  asRows()
+  mixedShelf()
+  show()
+  await screen.findAllByRole('link', { name: /Venom/ })
+  await waitFor(() => expect(document.querySelectorAll('.follow-row')).toHaveLength(2))
+  openTab('Coming soon')
+  await screen.findByText('Next: 28 Oct 2026')
+  expect(document.querySelector('.follow-row')).toBeNull()
+  expect(document.querySelectorAll('.follow-item')).toHaveLength(3)
+})
+
+// --- Sorting Available by what you read last.
+
+test('sorting by last read puts the run you read most recently first, and is remembered', async () => {
+  datedShelf()
+  vi.spyOn(api, 'getFollows').mockResolvedValue({
+    follows: [
+      { kind: 'volume', refId: 1, name: 'Avengers', state: 'supplied', lastReadAt: '2026-11-20T10:00:00.000Z' },
+      { kind: 'volume', refId: 2, name: 'Batman', state: 'supplied', lastReadAt: '2026-11-30T22:04:46.745Z' },
+      {
+        kind: 'volume', refId: 3, name: 'Thor', state: 'wanted', lastReadAt: null,
+        want: { id: 2, number: '10', name: null, seriesName: 'Thor', coverDate: '2026-11-01' }, queued: false,
+      },
+    ],
+  })
+  const first = show()
+  const select = await sortControl()
+  expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Name', 'Cover date', 'Last read'])
+  fireEvent.change(select, { target: { value: 'read' } })
+  await screen.findAllByRole('link', { name: /Batman/ })
+  expect(shelfNames()).toEqual(['Batman', 'Avengers', 'Thor'])
+  first.unmount()
+
+  show()
+  expect(await sortControl()).toHaveValue('read')
 })

@@ -9,6 +9,7 @@ import { resolveArcId } from '../services/arcIdentity.js'
 import { getReadingListById, getListLength, setListLength, issuesIn } from '../models/readingLists.js'
 import type { ListLength } from '../readingLists/types.js'
 import { nextWantedIssue, attemptFollow } from '../services/following.js'
+import { lastReadReader } from '../services/followLastRead.js'
 import { fetchSourcePage } from '../lib/comicIndexSource.js'
 import type { App } from '../types.js'
 
@@ -51,6 +52,7 @@ export default async function followRoutes(app: App, opts: FollowRouteOpts = {})
    */
   app.get('/api/follows', async () => {
     const views = []
+    const lastRead = lastReadReader(app.db)
     for (const follow of listFollows(app.db)) {
       const outcome = nextWantedIssue(app.db, follow)
       if (outcome.state === 'unresolved') {
@@ -73,6 +75,8 @@ export default async function followRoutes(app: App, opts: FollowRouteOpts = {})
         refId: follow.refId,
         name: follow.name,
         state: outcome.state,
+        // What the shelf sorts on when asked for what you read last.
+        lastReadAt: lastRead(follow),
         ...(edition
           ? {
               edition: {

@@ -206,3 +206,55 @@ test('an arc follow carries no edition names, having no one volume to match on',
     expect(arc.edition).toBeUndefined()
   } finally { await t.cleanup() }
 })
+
+// --- When each follow was last read, for sorting the shelf by it.
+
+/** Stamp a comic's reading at a known moment, so which came last is not left to the clock. */
+const readAt = (db: ReturnType<typeof openDb>, bookId: number, at: string) =>
+  db.prepare('UPDATE read_progress SET updated_at = ? WHERE book_id = ?').run(at, bookId)
+
+test('a follow carries when a comic in it was last read', async () => {
+  const t = await setup()
+  try {
+    const first = t.own(101, true)
+    const second = t.own(102, false)
+    setProgress(t.db, second.id, { lastPage: 3 })
+    readAt(t.db, first.id, '2026-11-20T10:00:00.000Z')
+    // Part-way through is reading too, and it is the later of the two.
+    readAt(t.db, second.id, '2026-11-29T21:15:00.000Z')
+    addFollow(t.db, 'volume', t.edition.id, 'Iron Man')
+    const [follow] = (await t.app.inject({ url: '/api/follows' })).json().follows
+    expect(follow.lastReadAt).toBe('2026-11-29T21:15:00.000Z')
+  } finally { await t.cleanup() }
+})
+
+test('a follow with nothing read in it has no last read', async () => {
+  const t = await setup()
+  try {
+    t.own(101, false)
+    addFollow(t.db, 'volume', t.edition.id, 'Iron Man')
+    const [follow] = (await t.app.inject({ url: '/api/follows' })).json().follows
+    expect(follow.lastReadAt).toBeNull()
+  } finally { await t.cleanup() }
+})
+
+// The annual is shelved with its run, so reading it is reading the run.
+test('reading an annual the run has taken in counts as reading the run', async () => {
+  const t = await setup()
+  try {
+    const run = t.own(101, true)
+    readAt(t.db, run.id, '2026-11-01T10:00:00.000Z')
+    updateEdition(t.db, t.edition.id, {
+      cvStartYear: 2020, cvAnnuals: [{ volumeId: 900, name: 'Iron Man Annual', startYear: 2020, siteUrl: null }],
+    })
+    const annualEdition = upsertEdition(t.db, { name: 'Iron Man Annual', folder: 'Iron Man Annual' })
+    updateEdition(t.db, annualEdition.id, { comicvineId: 900 })
+    const annual = insertBook(t.db, { editionId: annualEdition.id, filePath: 'Iron Man Annual/1.cbz', pageCount: 10, fileSize: 1 })!
+    updateBook(t.db, annual.id, { comicvineId: 901, date: '2021-08' })
+    setProgress(t.db, annual.id, { lastPage: 9, completed: true })
+    readAt(t.db, annual.id, '2026-11-28T10:00:00.000Z')
+    addFollow(t.db, 'volume', t.edition.id, 'Iron Man')
+    const [follow] = (await t.app.inject({ url: '/api/follows' })).json().follows
+    expect(follow.lastReadAt).toBe('2026-11-28T10:00:00.000Z')
+  } finally { await t.cleanup() }
+})

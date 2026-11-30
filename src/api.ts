@@ -195,6 +195,9 @@ export interface ApiSettings {
   comicVineApiKey: string
   /** Whether the reader reads without a scrubber and page counter at the bottom. */
   hidePageBar: boolean
+  /** How Following draws its Available tab: a grid of covers, or one follow a line with
+   *  the story of the comic on its cover beside it. */
+  followingLayout: 'covers' | 'rows'
   /** The universe the library opens on. Null: the one with the most runs. */
   defaultUniverse: string | null
   /** The words and phrases that shelve a run under Star Wars. */
@@ -615,6 +618,9 @@ export interface ApiFollow {
   refId: number
   name: string
   state: FollowState
+  /** When you last read a comic this follow holds - a page turned, one finished or marked
+   *  read - as an ISO timestamp. Null when nothing in it has been read. */
+  lastReadAt?: string | null
   /** Only on a `wanted` follow: the issue it is after, and what Find needs to look for
    *  it - Comic Vine's volume name, which for an arc follow is the tie-in's own run
    *  rather than the crossover the follow is named after. */

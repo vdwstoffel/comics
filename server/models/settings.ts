@@ -83,6 +83,26 @@ export function setHidePageBar(db: Db, hide: boolean): void {
   setSetting(db, HIDE_PAGE_BAR_KEY, hide ? '1' : '0')
 }
 
+const FOLLOWING_LAYOUT_KEY = 'following_layout'
+
+/** How the Following page draws its Available tab. */
+export type FollowingLayout = 'covers' | 'rows'
+
+/**
+ * How the Following page draws what is available: the grid of covers it always was, or
+ * one follow a line, its cover beside the story of the comic on it.
+ *
+ * Read as `'rows'` only when that is exactly what is stored; anything else - nothing yet,
+ * or a shape some other version wrote - is the grid the page has always been.
+ */
+export function getFollowingLayout(db: Db): FollowingLayout {
+  return getSetting(db, FOLLOWING_LAYOUT_KEY) === 'rows' ? 'rows' : 'covers'
+}
+
+export function setFollowingLayout(db: Db, layout: FollowingLayout): void {
+  setSetting(db, FOLLOWING_LAYOUT_KEY, layout)
+}
+
 const DEFAULT_UNIVERSE_KEY = 'default_universe'
 
 /**

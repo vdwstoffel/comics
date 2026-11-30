@@ -5,6 +5,7 @@ import {
   CONCURRENCY_DEFAULT, CONCURRENCY_MIN, CONCURRENCY_MAX,
   getComicVineKey, setComicVineKey,
   getHidePageBar, setHidePageBar,
+  getFollowingLayout, setFollowingLayout,
 } from '../server/models/settings.js'
 
 const db = () => openDb(':memory:')
@@ -123,5 +124,27 @@ test('a stored value that is not the flag reads as shown', () => {
   for (const junk of ['maybe', 'true', 'yes', '2', '']) {
     setSetting(d, 'hide_page_bar', junk)
     expect(getHidePageBar(d)).toBe(false)
+  }
+})
+
+// --- How Following draws its Available tab.
+
+test('Following is drawn as covers on a fresh install', () => {
+  expect(getFollowingLayout(db())).toBe('covers')
+})
+
+test('choosing rows for Following round-trips, and so does going back', () => {
+  const d = db()
+  setFollowingLayout(d, 'rows')
+  expect(getFollowingLayout(d)).toBe('rows')
+  setFollowingLayout(d, 'covers')
+  expect(getFollowingLayout(d)).toBe('covers')
+})
+
+test('a stored layout that is not rows reads as covers', () => {
+  const d = db()
+  for (const junk of ['list', 'ROWS', '1', '']) {
+    setSetting(d, 'following_layout', junk)
+    expect(getFollowingLayout(d)).toBe('covers')
   }
 })

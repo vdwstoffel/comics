@@ -16,7 +16,8 @@ const KEY = 'comix.following.sort'
 export function useFollowSort(): [FollowSort, (sort: FollowSort) => void] {
   const [sort, setSort] = useState<FollowSort>(() => {
     try {
-      return localStorage.getItem(KEY) === 'date' ? 'date' : 'name'
+      const stored = localStorage.getItem(KEY)
+      return stored === 'date' || stored === 'read' ? stored : 'name'
     } catch {
       return 'name'
     }

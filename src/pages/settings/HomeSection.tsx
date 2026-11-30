@@ -21,6 +21,11 @@ export default function HomeSection() {
     ...applied,
   })
 
+  const setLayout = useMutation({
+    mutationFn: (followingLayout: ApiSettings['followingLayout']) => api.updateSettings({ followingLayout }),
+    ...applied,
+  })
+
   // Null until typed in, so the box shows what is stored - and Save has nothing to do.
   const [draft, setDraft] = useState<string | null>(null)
   const titles = draft ?? settings?.starWarsTitles.join('\n') ?? ''
@@ -49,6 +54,23 @@ export default function HomeSection() {
       <p className="settings__hint">
         The library opens on this universe, and Reading lists on its tab. Another is one
         click away on the library rail.
+      </p>
+
+      <label className="settings__choice">
+        Following layout
+        <select
+          // Covers until the settings answer, which is also what the page draws meanwhile.
+          value={settings?.followingLayout ?? 'covers'}
+          onChange={(e) => setLayout.mutate(e.target.value as ApiSettings['followingLayout'])}
+          disabled={setLayout.isPending || settings === undefined}
+        >
+          <option value="covers">Covers</option>
+          <option value="rows">Rows</option>
+        </select>
+      </label>
+      <p className="settings__hint">
+        Rows put each follow on a line of its own on the Available tab: the cover, and the
+        story of that comic beside it. Coming soon stays a grid of covers.
       </p>
 
       <div className="settings__subsection">

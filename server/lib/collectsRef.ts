@@ -25,7 +25,7 @@ const COLLECTING_VERB = /\bcollect(s|ing|ed)?\b/i
  * The volume a collection says it collects, or null.
  *
  * The first volume reference that appears after a collecting verb. Takes the RAW
- * description: `stripHtml` removes the attributes this reads, so the `summary` already
+ * description: `summaryText` removes the attributes this reads, so the `summary` already
  * on CvVolume is useless here.
  */
 export function volumeRefFromDescription(html: string): number | null {

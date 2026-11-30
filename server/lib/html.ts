@@ -39,6 +39,51 @@ const DISCARDED = /<(figure|noscript|script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi
 const BLOCK = /<(h[1-6]|p|ul|ol)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi
 const LIST_ITEM = /<li\b[^>]*>([\s\S]*?)<\/li\s*>/gi
 
+// A table, with the heading right above it when there is one: on Comic Vine that heading
+// is the table's title ("List of covers and their creators:"), and the paragraph after the
+// table is a note, not what the heading was about.
+const TABLE = /(<(h[1-6])\b[^>]*>[\s\S]*?<\/\2\s*>\s*)?<table\b[^>]*>[\s\S]*?<\/table\s*>/gi
+const HEADING = /<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1\s*>/gi
+// Every tag that ends a line of prose. `<br>` is how half of Comic Vine's older issues list
+// their stories, so it is a line break here, not a space.
+const LINE_BREAK = /<\/?(p|div|ul|ol|li|blockquote|tr|br)\b[^>]*>/gi
+// Marks a line that was a heading, so one left with nothing under it can be told apart.
+// A control character, because nothing in a description can already be one.
+const HEADING_MARK = '\u0001'
+
+/**
+ * A Comic Vine issue description as the text a comic's summary is shown and saved as: one
+ * line per paragraph, heading or list item, and nothing else.
+ *
+ * `stripHtml` welded every paragraph onto the next ("NEW ENEMIES!Batman and Alfred…",
+ * "Venom!PlotCarnage…") and left entities as they came ("Fraction &amp; Ching"). This keeps
+ * the line breaks the markup meant, and decodes after the tags are gone - as `textOf` does -
+ * so an escaped `&lt;` is text rather than a tag.
+ *
+ * A table goes whole, with the heading that titles it. On Comic Vine it is the list of
+ * variant covers and who drew them, and flattened it reads "BCover BLeinil Francis Yu &
+ * Romulo Fajardo Jr.Missing". Any other heading left with nothing under it goes too.
+ * Figures go as they do in `toBlocks`.
+ */
+export function summaryText(html: string | null | undefined): string | undefined {
+  if (!html) return undefined
+  const marked = html
+    .replace(DISCARDED, '')
+    .replace(TABLE, '')
+    .replace(HEADING, (_, _tag: string, inner: string) => `\n${HEADING_MARK}${inner}\n`)
+    .replace(LINE_BREAK, '\n')
+  const lines = decodeEntities(marked.replace(/<[^>]*>/g, ''))
+    .split('\n')
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter((line) => line && line !== HEADING_MARK)
+
+  // A heading stays only when what follows it is prose.
+  const kept = lines.filter((line, i) => (
+    !line.startsWith(HEADING_MARK) || (i + 1 < lines.length && !lines[i + 1]!.startsWith(HEADING_MARK))
+  ))
+  return kept.map((line) => line.replace(HEADING_MARK, '').trim()).join('\n') || undefined
+}
+
 /**
  * Turn a Comic Vine profile into an outline of blocks.
  *

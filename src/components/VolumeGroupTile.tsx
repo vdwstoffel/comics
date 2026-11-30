@@ -5,6 +5,7 @@ import { useBackOrigin } from '../lib/backOrigin'
 import TileProgress from './TileProgress'
 import StoryLine from './StoryLine'
 import type { ApiStoryLine } from '../api'
+import { shelfHref } from '../lib/volumeGroups'
 import type { VolumeGroup } from '../lib/volumeGroups'
 
 interface VolumeGroupTileProps {
@@ -92,17 +93,9 @@ export default function VolumeGroupTile({ group, showCount = true, unread = true
       {/* The name is clamped to two lines so the shelf's rows come out even, and the year
           that tells two runs of one series apart sits at the end of it - so the whole name
           is carried here, where a cut-off one can still be read. */}
-      {/* A shelf of several editions is a thing of its own and has a page of its own;
-          a shelf of one is that edition and links where it always did. Three paperback
-          lines of one run are the first case, which is why this is not an edition id. */}
-      <Link
-        className="volume-tile__name"
-        title={group.shelfName}
-        to={group.shelfVolumeId == null
-          ? `/edition/${group.editionId}${unread ? '?status=unread' : ''}`
-          : `/volume/${group.shelfVolumeId}${unread ? '?status=unread' : ''}`}
-        state={back}
-      >
+      {/* The shelf's page rather than the edition's: three paperback lines of one run
+          are one shelf with a page of its own. */}
+      <Link className="volume-tile__name" title={group.shelfName} to={shelfHref(group, unread)} state={back}>
         {group.shelfName}
       </Link>
       {story && <StoryLine line={story} />}

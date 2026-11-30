@@ -20,7 +20,7 @@ export interface OrderableFollow {
 }
 
 /** How Available is ordered. Name is the shelf as it always was. */
-export type FollowSort = 'name' | 'date'
+export type FollowSort = 'name' | 'date' | 'read'
 
 /**
  * A cover date to the month. Comic Vine dates a want to the day and a comic's own file
@@ -43,6 +43,17 @@ export function oldestMonth(dates: Array<string | null | undefined>): string | u
     if (month && (!oldest || month < oldest)) oldest = month
   }
   return oldest
+}
+
+/**
+ * What you read most recently first, and a follow with nothing read after every one that
+ * has some. Timestamps are ISO, so the later one is the greater string.
+ */
+function byLastRead(a: OrderableFollow, b: OrderableFollow): number {
+  const x = a.follow.lastReadAt
+  const y = b.follow.lastReadAt
+  if (!x || !y) return (x ? 0 : 1) - (y ? 0 : 1)
+  return y.localeCompare(x)
 }
 
 /** Oldest cover first, and a follow with no date after every one that has one. */
@@ -97,6 +108,35 @@ export function bandOf(item: OrderableFollow): FollowBand {
 }
 
 /**
+ * The shelf's two tabs. Coming soon takes in the undated follows as well as the dated
+ * ones: a follow with nothing to read is, from where the reader stands, still waiting on
+ * its next issue - it just cannot say when.
+ */
+export type FollowTab = 'available' | 'coming'
+
+export function tabOf(item: OrderableFollow): FollowTab {
+  return bandOf(item) === 'available' ? 'available' : 'coming'
+}
+
+/**
+ * Where a follow sits inside the Coming soon tab: solicited for the next release
+ * Wednesday, or anything else - a later week, or no date at all.
+ *
+ * `nextWeek` is the calendar's first Wednesday rather than one worked out from the
+ * browser's clock, so this can never disagree with the date printed on the tile, nor with
+ * the Upcoming tab on the releases page. With no calendar there is no next week, and
+ * everything waits under Later.
+ *
+ * Later needs no order of its own: `sortFollows` already puts the dated follows first,
+ * soonest first, and the undated after them.
+ */
+export type ComingSection = 'next-week' | 'later'
+
+export function comingSectionOf(item: OrderableFollow, nextWeek: string | undefined): ComingSection {
+  return nextWeek && bandOf(item) === 'coming' && weekOf(item) === nextWeek ? 'next-week' : 'later'
+}
+
+/**
  * The shelf's running order, as a new array.
  *
  * Name breaks every tie, so the alphabetical scan the shelf used to be survives inside
@@ -107,11 +147,17 @@ export function bandOf(item: OrderableFollow): FollowBand {
  * among the runs by its own date: the band reads "this comic exists", so by date the two
  * tiers are one list. A follow with no date goes to the end of the band, not past it. The
  * other two bands are untouched - one is in date order already, the other has none.
+ *
+ * By `read`, Available runs from what you read last: the run you were just in is the one
+ * you are most likely to pick up again. An issue that is out sits among the runs by the
+ * same rule - having just finished the issue before it is exactly when it matters - and
+ * a follow with nothing read goes to the end of the band.
  */
 export function sortFollows<T extends OrderableFollow>(items: T[], sort: FollowSort = 'name'): T[] {
+  const within = sort === 'date' ? byCoverDate : sort === 'read' ? byLastRead : undefined
   return [...items].sort((a, b) => (
-    (sort === 'date' && bandOf(a) === 'available' && bandOf(b) === 'available'
-      ? byCoverDate(a, b)
+    (within && bandOf(a) === 'available' && bandOf(b) === 'available'
+      ? within(a, b)
       : tierOf(a) - tierOf(b))
     || weekOf(a).localeCompare(weekOf(b))
     || a.follow.name.localeCompare(b.follow.name, undefined, { sensitivity: 'base' })

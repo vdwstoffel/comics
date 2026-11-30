@@ -3,6 +3,7 @@ import {
   getDownloadConcurrency, setDownloadConcurrency,
   getComicVineKey, setComicVineKey,
   getHidePageBar, setHidePageBar,
+  getFollowingLayout, setFollowingLayout,
   getDefaultUniverse, setDefaultUniverse,
   getStarWarsTitles, setStarWarsTitles,
 } from '../models/settings.js'
@@ -12,6 +13,7 @@ interface PatchBody {
   downloadConcurrency?: unknown
   comicVineApiKey?: unknown
   hidePageBar?: unknown
+  followingLayout?: unknown
   defaultUniverse?: unknown
   starWarsTitles?: unknown
 }
@@ -21,6 +23,7 @@ export default async function settingsRoutes(app: App) {
     downloadConcurrency: getDownloadConcurrency(app.db),
     comicVineApiKey: getComicVineKey(app.db),
     hidePageBar: getHidePageBar(app.db),
+    followingLayout: getFollowingLayout(app.db),
     defaultUniverse: getDefaultUniverse(app.db),
     starWarsTitles: getStarWarsTitles(app.db),
   })
@@ -37,13 +40,15 @@ export default async function settingsRoutes(app: App) {
     const hasConcurrency = isObject && 'downloadConcurrency' in body
     const hasKey = isObject && 'comicVineApiKey' in body
     const hasHidePageBar = isObject && 'hidePageBar' in body
+    const hasFollowingLayout = isObject && 'followingLayout' in body
     const hasDefaultUniverse = isObject && 'defaultUniverse' in body
     const hasStarWarsTitles = isObject && 'starWarsTitles' in body
 
     // An absent field is left alone, so one control can save without knowing about the
     // others. A body naming none of them is still refused: a misspelled field would
     // otherwise return 200 having done nothing.
-    if (!hasConcurrency && !hasKey && !hasHidePageBar && !hasDefaultUniverse && !hasStarWarsTitles) {
+    if (!hasConcurrency && !hasKey && !hasHidePageBar && !hasFollowingLayout && !hasDefaultUniverse
+      && !hasStarWarsTitles) {
       return reply.code(400).send({ error: 'nothing to update' })
     }
 
@@ -72,6 +77,14 @@ export default async function settingsRoutes(app: App) {
         return reply.code(400).send({ error: 'hidePageBar must be a boolean' })
       }
       setHidePageBar(app.db, value)
+    }
+
+    if (hasFollowingLayout) {
+      const value = body.followingLayout
+      if (value !== 'covers' && value !== 'rows') {
+        return reply.code(400).send({ error: "followingLayout must be 'covers' or 'rows'" })
+      }
+      setFollowingLayout(app.db, value)
     }
 
     // Where the library opens. Not checked against the universes the library holds: one

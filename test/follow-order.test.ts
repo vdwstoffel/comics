@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { sortFollows, bandOf, monthOf, oldestMonth } from '../src/lib/followOrder'
+import { sortFollows, bandOf, tabOf, comingSectionOf, monthOf, oldestMonth } from '../src/lib/followOrder'
 import type { OrderableFollow } from '../src/lib/followOrder'
 import type { ApiFollow } from '../src/api'
 
@@ -205,4 +205,88 @@ test('a cover date is read to the month, whatever it was written to', () => {
 test('a run is dated by its oldest comic', () => {
   expect(oldestMonth(['2027-01-15', null, '2026-07-01', '2026-11'])).toBe('2026-07')
   expect(oldestMonth([null, undefined])).toBeUndefined()
+})
+
+// --- The two tabs, and the Coming soon tab's two sections.
+
+test('a follow with something out is on the Available tab', () => {
+  expect(tabOf(item('Venom', 'supplied', { hasTile: true }))).toBe('available')
+  expect(tabOf(item('Thor', 'wanted'))).toBe('available')
+})
+
+test('dated and undated follows both wait on the Coming soon tab', () => {
+  expect(tabOf(item('Daredevil', 'caught-up', { soon: { state: 'next', week: '2026-12-02' } })))
+    .toBe('coming')
+  expect(tabOf(item('Blade', 'dormant'))).toBe('coming')
+  expect(tabOf(item('Avengers', 'caught-up', { soon: { state: 'none' } }))).toBe('coming')
+})
+
+test('a follow solicited for the next release Wednesday is next week', () => {
+  const daredevil = item('Daredevil', 'caught-up', { soon: { state: 'next', week: '2026-12-02' } })
+  expect(comingSectionOf(daredevil, '2026-12-02')).toBe('next-week')
+})
+
+test('a follow solicited for any later Wednesday is later', () => {
+  const thor = item('Thor', 'caught-up', { soon: { state: 'next', week: '2026-12-09' } })
+  expect(comingSectionOf(thor, '2026-12-02')).toBe('later')
+})
+
+test('a follow with no date is later, whatever next week is', () => {
+  expect(comingSectionOf(item('Blade', 'dormant'), '2026-12-02')).toBe('later')
+  expect(comingSectionOf(item('Avengers', 'caught-up', { soon: { state: 'none' } }), '2026-12-02'))
+    .toBe('later')
+})
+
+// A dormant tile prints no date, so it cannot be filed under a heading that promises one.
+test('a dormant follow is not next week on a solicitation its tile never shows', () => {
+  const blade = item('Blade', 'dormant', { soon: { state: 'next', week: '2026-12-02' } })
+  expect(comingSectionOf(blade, '2026-12-02')).toBe('later')
+})
+
+test('with no calendar there is no next week', () => {
+  const daredevil = item('Daredevil', 'caught-up', { soon: { state: 'next', week: '2026-12-02' } })
+  expect(comingSectionOf(daredevil, undefined)).toBe('later')
+})
+
+// --- Sorting Available by what you read last.
+
+const readItem = (name: string, lastReadAt: string | null, extra: Partial<Omit<OrderableFollow, 'follow'>> = {}) => {
+  const it = item(name, 'supplied', { hasTile: true, ...extra })
+  return { ...it, follow: { ...it.follow, lastReadAt } }
+}
+const byRead = (items: OrderableFollow[]) => sortFollows(items, 'read').map((i) => i.follow.name)
+
+test('by last read, what you read most recently comes first', () => {
+  expect(byRead([
+    readItem('Avengers', '2026-11-20T10:00:00.000Z'),
+    readItem('Batman', '2026-11-30T22:04:46.745Z'),
+    readItem('Thor', '2026-11-25T08:00:00.000Z'),
+  ])).toEqual(['Batman', 'Thor', 'Avengers'])
+})
+
+test('by last read, a follow with nothing read goes to the end of Available, by name', () => {
+  expect(byRead([
+    readItem('Zatanna', null),
+    readItem('Avengers', null),
+    readItem('Thor', '2026-11-25T08:00:00.000Z'),
+  ])).toEqual(['Thor', 'Avengers', 'Zatanna'])
+})
+
+// Having just finished the issue before it is exactly when an issue that is out matters.
+test('by last read, an issue that is out sits among the runs by when its run was read', () => {
+  const thor = item('Thor', 'wanted')
+  expect(byRead([
+    readItem('Avengers', '2026-11-20T10:00:00.000Z'),
+    { ...thor, follow: { ...thor.follow, lastReadAt: '2026-11-30T10:00:00.000Z' } },
+  ])).toEqual(['Thor', 'Avengers'])
+})
+
+test('by last read, the waiting follows keep their own order', () => {
+  const dated = item('Daredevil', 'caught-up', { soon: { state: 'next', week: '2026-12-09' } })
+  const sooner = item('Zatanna', 'caught-up', { soon: { state: 'next', week: '2026-12-02' } })
+  expect(byRead([
+    { ...dated, follow: { ...dated.follow, lastReadAt: '2026-11-30T10:00:00.000Z' } },
+    { ...sooner, follow: { ...sooner.follow, lastReadAt: '2026-01-01T10:00:00.000Z' } },
+    readItem('Avengers', '2026-11-20T10:00:00.000Z'),
+  ])).toEqual(['Avengers', 'Zatanna', 'Daredevil'])
 })

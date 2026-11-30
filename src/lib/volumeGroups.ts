@@ -12,6 +12,18 @@ export interface VolumeGroup {
 }
 
 /**
+ * The page a run's name leads to. A shelf of several editions is a thing of its own and
+ * has a page of its own; a shelf of one is that edition and links where it always did.
+ * `unread` carries the filter the shelf is looking at through to it.
+ */
+export function shelfHref(group: VolumeGroup, unread = true): string {
+  const filter = unread ? '?status=unread' : ''
+  return group.shelfVolumeId == null
+    ? `/edition/${group.editionId}${filter}`
+    : `/volume/${group.shelfVolumeId}${filter}`
+}
+
+/**
  * The unread shelf, one entry per volume instead of one per comic.
  *
  * Grouped by shelf rather than by adjacency. The server already sorts its answer by

@@ -113,7 +113,8 @@ test('a Star Wars list gets a tab of its own, after Marvel and DC', async () => 
 
 test('the shelf opens on the default universe\'s tab', async () => {
   vi.spyOn(api, 'getSettings').mockResolvedValue({
-    downloadConcurrency: 1, comicVineApiKey: '', hidePageBar: false, defaultUniverse: 'DC Comics', starWarsTitles: [],
+    downloadConcurrency: 1, comicVineApiKey: '', hidePageBar: false, followingLayout: 'covers',
+    defaultUniverse: 'DC Comics', starWarsTitles: [],
   })
   vi.spyOn(api, 'getUniverses').mockResolvedValue({ universes: [{ name: 'DC Comics', count: 1 }, { name: 'Marvel', count: 5 }] })
   vi.spyOn(api, 'getReadingLists').mockResolvedValue({ lists: [

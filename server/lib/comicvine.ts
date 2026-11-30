@@ -1,4 +1,4 @@
-import { stripHtml, toBlocks } from './html.js'
+import { summaryText, toBlocks } from './html.js'
 import type { Block } from './html.js'
 import { sortArcIssues } from './arcOrder.js'
 import { isReprintVolume } from './reprintVolume.js'
@@ -257,7 +257,7 @@ export interface CvVolume {
   /**
    * The description with its markup intact.
    *
-   * `summary` is this run through stripHtml, which takes the `data-ref-id` attributes
+   * `summary` is this run through summaryText, which takes the `data-ref-id` attributes
    * with it - and those attributes are the only machine-readable statement Comic Vine
    * makes about what a collected edition reprints. Anything reading for that reference
    * has to read this field; `summary` is for showing to people.
@@ -538,7 +538,7 @@ export function createComicVine({ apiKey, fetchImpl = fetch, now = () => Date.no
         id: r.id,
         title: r.name, number: r.issue_number, date: ym(r.cover_date),
         year: yearNum && !isNaN(yearNum) ? yearNum : undefined,
-        summary: stripHtml(r.description),
+        summary: summaryText(r.description),
         descriptionHtml: r.description,
         writer: credit(r.person_credits, /writer/i),
         penciller: credit(r.person_credits, /pencil/i),
@@ -616,7 +616,7 @@ export function createComicVine({ apiKey, fetchImpl = fetch, now = () => Date.no
       return {
         name: r.name,
         publisher: r.publisher?.name,
-        summary: stripHtml(r.description),
+        summary: summaryText(r.description),
         descriptionHtml: r.description,
         startYear: Number.isInteger(started) ? started : undefined,
         siteUrl: r.site_detail_url,
