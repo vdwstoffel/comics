@@ -1,0 +1,903 @@
+{
+ "subject": "Spider-Man",
+ "exportName": "spiderMan",
+ "sources": [
+  {
+   "name": "IGN",
+   "url": "https://www.ign.com/articles/the-28-greatest-spider-man-stories"
+  },
+  {
+   "name": "GamesRadar",
+   "url": "https://www.gamesradar.com/best-spider-man-stories/"
+  },
+  {
+   "name": "Marvel.com",
+   "url": "https://www.marvel.com/articles/comics/the-greatest-spider-man-comics-of-all-time"
+  },
+  {
+   "name": "CBR",
+   "url": "https://www.cbr.com/50-greatest-spider-man-stories-ever-told-master-list/"
+  },
+  {
+   "name": "Popverse",
+   "url": "https://www.thepopverse.com/comics-spider-man-spiderman-best-stories-runs-storylines-marvel"
+  },
+  {
+   "name": "Comic Book Herald",
+   "url": "https://www.comicbookherald.com/the-best-spider-man-peter-parker-comics-of-all-time/"
+  },
+  {
+   "name": "Screen Rant",
+   "url": "https://screenrant.com/spider-man-best-comic-book-arcs-ranked"
+  },
+  {
+   "name": "Complex",
+   "url": "https://www.complex.com/pop-culture/2011/08/the-top-25-spider-man-stories-of-all-time"
+  },
+  {
+   "name": "CBR (Carnage)",
+   "url": "https://www.cbr.com/marvel-comics-best-worst-carnage-storylines/"
+  },
+  {
+   "name": "ComicBook.com",
+   "url": "https://comicbook.com/comics/list/the-5-best-carnage-storylines-in-spider-man-comics/"
+  }
+ ],
+ "stories": [
+  {
+   "name": "The Origin of Spider-Man",
+   "description": "Peter Parker is a shy, bookish teenager in Queens until a spider bites him at a science exhibit. Where he goes from there is where every Spider-Man story begins.",
+   "issues": [
+    {
+     "cv": 105342,
+     "series": "Amazing Fantasy",
+     "number": "15"
+    }
+   ]
+  },
+  {
+   "name": "The Sinister Six",
+   "description": "Six of Spider-Man's deadliest enemies join forces for the first time, each taking a turn at destroying him. A giant-sized annual from 1964.",
+   "issues": [
+    {
+     "cv": 6837,
+     "series": "The Amazing Spider-Man Annual",
+     "number": "1"
+    }
+   ]
+  },
+  {
+   "name": "The Master Planner",
+   "description": "Peter Parker is just starting college when Aunt May falls gravely ill, and the one cure depends on a rare isotope that a mysterious Master Planner's gang is stealing all over the city. Spider-Man has to get to it first, whatever it costs him.",
+   "issues": [
+    {
+     "cv": 8228,
+     "series": "The Amazing Spider-Man",
+     "number": "31"
+    },
+    {
+     "cv": 8305,
+     "series": "The Amazing Spider-Man",
+     "number": "32"
+    },
+    {
+     "cv": 8364,
+     "series": "The Amazing Spider-Man",
+     "number": "33"
+    }
+   ]
+  },
+  {
+   "name": "The Green Goblin Unmasked",
+   "description": "For years the Green Goblin's face has been a mystery. Now he has found a way past Spider-Man's spider-sense, and learned who is under the other mask.",
+   "issues": [
+    {
+     "cv": 8729,
+     "series": "The Amazing Spider-Man",
+     "number": "39"
+    },
+    {
+     "cv": 8807,
+     "series": "The Amazing Spider-Man",
+     "number": "40"
+    }
+   ]
+  },
+  {
+   "name": "The Horns of the Rhino",
+   "description": "A new villain charges into New York: the Rhino, in a suit that makes him almost unstoppable. Meanwhile Peter is about to meet the girl Aunt May has been trying to set him up with.",
+   "issues": [
+    {
+     "cv": 8873,
+     "series": "The Amazing Spider-Man",
+     "number": "41"
+    },
+    {
+     "cv": 8940,
+     "series": "The Amazing Spider-Man",
+     "number": "42"
+    },
+    {
+     "cv": 9014,
+     "series": "The Amazing Spider-Man",
+     "number": "43"
+    }
+   ]
+  },
+  {
+   "name": "Spider-Man No More!",
+   "description": "Hounded by the Daily Bugle, behind at college and losing his friends, Peter Parker asks himself whether Spider-Man is worth it, and leaves the costume in a trash can. Meanwhile a new boss called the Kingpin is taking over the city's crime.",
+   "issues": [
+    {
+     "cv": 9483,
+     "series": "The Amazing Spider-Man",
+     "number": "50"
+    },
+    {
+     "cv": 9552,
+     "series": "The Amazing Spider-Man",
+     "number": "51"
+    },
+    {
+     "cv": 9610,
+     "series": "The Amazing Spider-Man",
+     "number": "52"
+    }
+   ]
+  },
+  {
+   "name": "The Death of Captain Stacy",
+   "description": "Doctor Octopus is loose in New York again, and Spider-Man is in for the fight of his life to stop him. Gwen's father, Police Captain George Stacy, has his own suspicions about Spider-Man.",
+   "issues": [
+    {
+     "cv": 11001,
+     "series": "The Amazing Spider-Man",
+     "number": "88"
+    },
+    {
+     "cv": 11047,
+     "series": "The Amazing Spider-Man",
+     "number": "89"
+    },
+    {
+     "cv": 11095,
+     "series": "The Amazing Spider-Man",
+     "number": "90"
+    }
+   ]
+  },
+  {
+   "name": "The Night Gwen Stacy Died",
+   "description": "Norman Osborn remembers that Peter Parker is Spider-Man, and the Green Goblin is back to make him pay where it will hurt the most.",
+   "issues": [
+    {
+     "cv": 13263,
+     "series": "The Amazing Spider-Man",
+     "number": "121"
+    },
+    {
+     "cv": 13377,
+     "series": "The Amazing Spider-Man",
+     "number": "122"
+    }
+   ]
+  },
+  {
+   "name": "The Original Clone Saga",
+   "description": "The Jackal, a mysterious enemy with a grudge, is pulling the strings behind a run of new foes, and his plan for Spider-Man is stranger than anyone could guess.",
+   "issues": [
+    {
+     "cv": 14827,
+     "series": "The Amazing Spider-Man",
+     "number": "139"
+    },
+    {
+     "cv": 14952,
+     "series": "The Amazing Spider-Man",
+     "number": "140"
+    },
+    {
+     "cv": 15046,
+     "series": "The Amazing Spider-Man",
+     "number": "141"
+    },
+    {
+     "cv": 15137,
+     "series": "The Amazing Spider-Man",
+     "number": "142"
+    },
+    {
+     "cv": 111360,
+     "series": "The Amazing Spider-Man",
+     "number": "143"
+    },
+    {
+     "cv": 15170,
+     "series": "The Amazing Spider-Man",
+     "number": "144"
+    },
+    {
+     "cv": 15259,
+     "series": "The Amazing Spider-Man",
+     "number": "145"
+    },
+    {
+     "cv": 15364,
+     "series": "The Amazing Spider-Man",
+     "number": "146"
+    },
+    {
+     "cv": 15469,
+     "series": "The Amazing Spider-Man",
+     "number": "147"
+    },
+    {
+     "cv": 15572,
+     "series": "The Amazing Spider-Man",
+     "number": "148"
+    },
+    {
+     "cv": 15668,
+     "series": "The Amazing Spider-Man",
+     "number": "149"
+    },
+    {
+     "cv": 15772,
+     "series": "The Amazing Spider-Man",
+     "number": "150"
+    }
+   ]
+  },
+  {
+   "name": "Nothing Can Stop the Juggernaut!",
+   "description": "The psychic Madame Web is in danger: the unstoppable Juggernaut is coming for her, and only Spider-Man stands in his way. Nothing has ever stopped the Juggernaut.",
+   "issues": [
+    {
+     "cv": 22221,
+     "series": "The Amazing Spider-Man",
+     "number": "229"
+    },
+    {
+     "cv": 22292,
+     "series": "The Amazing Spider-Man",
+     "number": "230"
+    }
+   ]
+  },
+  {
+   "name": "The Hobgoblin Saga",
+   "description": "A small-time crook stumbles on one of the Green Goblin's hidden lairs, and someone takes the weapons inside for a new identity: the Hobgoblin. Who is under the mask is a mystery Spider-Man will spend a long time trying to solve.",
+   "issues": [
+    {
+     "cv": 22939,
+     "series": "The Amazing Spider-Man",
+     "number": "238"
+    },
+    {
+     "cv": 23021,
+     "series": "The Amazing Spider-Man",
+     "number": "239"
+    },
+    {
+     "cv": 23441,
+     "series": "The Amazing Spider-Man",
+     "number": "244"
+    },
+    {
+     "cv": 23531,
+     "series": "The Amazing Spider-Man",
+     "number": "245"
+    },
+    {
+     "cv": 23739,
+     "series": "Peter Parker, the Spectacular Spider-Man",
+     "number": "85"
+    },
+    {
+     "cv": 23969,
+     "series": "The Amazing Spider-Man",
+     "number": "249"
+    },
+    {
+     "cv": 24086,
+     "series": "The Amazing Spider-Man",
+     "number": "250"
+    },
+    {
+     "cv": 24191,
+     "series": "The Amazing Spider-Man",
+     "number": "251"
+    }
+   ]
+  },
+  {
+   "name": "The Kid Who Collects Spider-Man",
+   "description": "Spider-Man pays a visit to his biggest fan, a boy named Tim Harrison who keeps a scrapbook of everything Spider-Man has ever done. A short story, printed at the back of issue #248.",
+   "issues": [
+    {
+     "cv": 23862,
+     "series": "The Amazing Spider-Man",
+     "number": "248"
+    }
+   ]
+  },
+  {
+   "name": "The Commuter Cometh!",
+   "description": "Spider-Man chases a burglar out of Manhattan and into the suburbs, where there are no skyscrapers to swing from. A comedy, and a much-loved one.",
+   "issues": [
+    {
+     "cv": 25775,
+     "series": "The Amazing Spider-Man",
+     "number": "267"
+    }
+   ]
+  },
+  {
+   "name": "The Death of Jean DeWolff",
+   "description": "Police Captain Jean DeWolff, one of Spider-Man's few friends on the force, has been murdered, and a killer called the Sin-Eater is still out there. The hunt for him will push Spider-Man closer to the edge than he has ever been.",
+   "issues": [
+    {
+     "cv": 25993,
+     "series": "Peter Parker, the Spectacular Spider-Man",
+     "number": "107"
+    },
+    {
+     "cv": 26099,
+     "series": "Peter Parker, the Spectacular Spider-Man",
+     "number": "108"
+    },
+    {
+     "cv": 26205,
+     "series": "Peter Parker, the Spectacular Spider-Man",
+     "number": "109"
+    },
+    {
+     "cv": 26409,
+     "series": "Peter Parker, the Spectacular Spider-Man",
+     "number": "110"
+    }
+   ]
+  },
+  {
+   "name": "The Wedding!",
+   "description": "Peter Parker has asked Mary Jane Watson to marry him. Before the big day, both of them have to decide whether a life with Spider-Man in it is one they can share.",
+   "issues": [
+    {
+     "cv": 27607,
+     "series": "The Amazing Spider-Man Annual",
+     "number": "21"
+    }
+   ]
+  },
+  {
+   "name": "Kraven's Last Hunt",
+   "description": "Kraven the Hunter has hunted every animal on earth, but there is one prey he has never beaten. Now he means to defeat Spider-Man once and for all, and prove himself the better man.",
+   "issues": [
+    {
+     "cv": 28701,
+     "series": "Web of Spider-Man",
+     "number": "31"
+    },
+    {
+     "cv": 28682,
+     "series": "The Amazing Spider-Man",
+     "number": "293"
+    },
+    {
+     "cv": 28691,
+     "series": "Peter Parker, the Spectacular Spider-Man",
+     "number": "131"
+    },
+    {
+     "cv": 28819,
+     "series": "Web of Spider-Man",
+     "number": "32"
+    },
+    {
+     "cv": 28795,
+     "series": "The Amazing Spider-Man",
+     "number": "294"
+    },
+    {
+     "cv": 28805,
+     "series": "Peter Parker, the Spectacular Spider-Man",
+     "number": "132"
+    }
+   ]
+  },
+  {
+   "name": "Venom",
+   "description": "Peter got rid of the alien costume he once wore, but it never forgot him. Now it has found someone who hates Spider-Man as much as it does.",
+   "issues": [
+    {
+     "cv": 29476,
+     "series": "The Amazing Spider-Man",
+     "number": "299"
+    },
+    {
+     "cv": 29584,
+     "series": "The Amazing Spider-Man",
+     "number": "300"
+    }
+   ]
+  },
+  {
+   "name": "Carnage",
+   "description": "A new killer is loose in New York, leaving the word \"Carnage\" written in blood behind him, and Spider-Man has never faced anyone so savage. To stop him, he may need the help of the enemy who hates him most: Venom.",
+   "issues": [
+    {
+     "cv": 64494,
+     "series": "The Amazing Spider-Man",
+     "number": "361"
+    },
+    {
+     "cv": 64495,
+     "series": "The Amazing Spider-Man",
+     "number": "362"
+    },
+    {
+     "cv": 64496,
+     "series": "The Amazing Spider-Man",
+     "number": "363"
+    }
+   ]
+  },
+  {
+   "name": "Maximum Carnage",
+   "description": "Carnage has broken out of Ravencroft, and this time he is not alone: he is gathering a family of killers for a rampage across New York. Spider-Man will need every ally he can find, even ones he cannot trust.",
+   "issues": [
+    {
+     "cv": 57288,
+     "series": "Spider-Man Unlimited",
+     "number": "1"
+    },
+    {
+     "cv": 37378,
+     "series": "Web of Spider-Man",
+     "number": "101"
+    },
+    {
+     "cv": 37416,
+     "series": "The Amazing Spider-Man",
+     "number": "378"
+    },
+    {
+     "cv": 37374,
+     "series": "Spider-Man",
+     "number": "35"
+    },
+    {
+     "cv": 65595,
+     "series": "The Spectacular Spider-Man",
+     "number": "201"
+    },
+    {
+     "cv": 37530,
+     "series": "Web of Spider-Man",
+     "number": "102"
+    },
+    {
+     "cv": 37565,
+     "series": "The Amazing Spider-Man",
+     "number": "379"
+    },
+    {
+     "cv": 37526,
+     "series": "Spider-Man",
+     "number": "36"
+    },
+    {
+     "cv": 65596,
+     "series": "The Spectacular Spider-Man",
+     "number": "202"
+    },
+    {
+     "cv": 57289,
+     "series": "Spider-Man Unlimited",
+     "number": "2"
+    },
+    {
+     "cv": 37672,
+     "series": "Web of Spider-Man",
+     "number": "103"
+    },
+    {
+     "cv": 37703,
+     "series": "The Amazing Spider-Man",
+     "number": "380"
+    },
+    {
+     "cv": 37668,
+     "series": "Spider-Man",
+     "number": "37"
+    },
+    {
+     "cv": 65597,
+     "series": "The Spectacular Spider-Man",
+     "number": "203"
+    }
+   ]
+  },
+  {
+   "name": "Best of Enemies",
+   "description": "Harry Osborn has taken up his father's mask as the Green Goblin, and his war with Peter, his oldest friend, has come to its end.",
+   "issues": [
+    {
+     "cv": 65594,
+     "series": "The Spectacular Spider-Man",
+     "number": "200"
+    }
+   ]
+  },
+  {
+   "name": "The Gift",
+   "description": "Aunt May is out of the hospital and feeling well enough for a day out with Peter, up the Empire State Building. For the first time in a long time, the two of them have the chance to really talk.",
+   "issues": [
+    {
+     "cv": 64439,
+     "series": "The Amazing Spider-Man",
+     "number": "400"
+    }
+   ]
+  },
+  {
+   "name": "Coming Home",
+   "description": "A stranger called Ezekiel finds Peter Parker, and he has the same powers Peter does. He claims to know where Spider-Man's powers really come from, and warns that something is coming to feed on them.",
+   "issues": [
+    {
+     "cv": 113461,
+     "series": "The Amazing Spider-Man",
+     "number": "30"
+    },
+    {
+     "cv": 113462,
+     "series": "The Amazing Spider-Man",
+     "number": "31"
+    },
+    {
+     "cv": 113463,
+     "series": "The Amazing Spider-Man",
+     "number": "32"
+    },
+    {
+     "cv": 113464,
+     "series": "The Amazing Spider-Man",
+     "number": "33"
+    },
+    {
+     "cv": 113465,
+     "series": "The Amazing Spider-Man",
+     "number": "34"
+    },
+    {
+     "cv": 113466,
+     "series": "The Amazing Spider-Man",
+     "number": "35"
+    }
+   ]
+  },
+  {
+   "name": "The Conversation",
+   "description": "Aunt May has found out Peter's secret, and the two of them finally sit down to talk about it. No villain, no fight: an aunt, a nephew and a kitchen table.",
+   "issues": [
+    {
+     "cv": 113469,
+     "series": "The Amazing Spider-Man",
+     "number": "38"
+    }
+   ]
+  },
+  {
+   "name": "Spider-Man: Blue",
+   "description": "On Valentine's Day, Peter Parker sits down with a tape recorder to talk to Gwen Stacy about the year they fell in love.",
+   "issues": [
+    {
+     "cv": 114345,
+     "series": "Spider-Man: Blue",
+     "number": "1"
+    },
+    {
+     "cv": 114347,
+     "series": "Spider-Man: Blue",
+     "number": "2"
+    },
+    {
+     "cv": 77957,
+     "series": "Spider-Man: Blue",
+     "number": "3"
+    },
+    {
+     "cv": 77958,
+     "series": "Spider-Man: Blue",
+     "number": "4"
+    },
+    {
+     "cv": 77959,
+     "series": "Spider-Man: Blue",
+     "number": "5"
+    },
+    {
+     "cv": 77960,
+     "series": "Spider-Man: Blue",
+     "number": "6"
+    }
+   ]
+  },
+  {
+   "name": "Unscheduled Stop",
+   "description": "A subway train is buried under Manhattan with Peter Parker aboard, along with a carriage of strangers. Spider-Man has to get them all out without anyone learning who he is.",
+   "issues": [
+    {
+     "cv": 142594,
+     "series": "The Amazing Spider-Man",
+     "number": "578"
+    },
+    {
+     "cv": 144365,
+     "series": "The Amazing Spider-Man",
+     "number": "579"
+    }
+   ]
+  },
+  {
+   "name": "The Gauntlet and Grim Hunt",
+   "description": "One by one, Spider-Man's oldest enemies come back, each harder than before, and Peter cannot work out who is sending them. Behind them, the Kravinoff family is preparing a hunt of its own.",
+   "issues": [
+    {
+     "cv": 183671,
+     "series": "The Amazing Spider-Man",
+     "number": "612"
+    },
+    {
+     "cv": 184769,
+     "series": "The Amazing Spider-Man",
+     "number": "613"
+    },
+    {
+     "cv": 186659,
+     "series": "The Amazing Spider-Man",
+     "number": "614"
+    },
+    {
+     "cv": 187607,
+     "series": "The Amazing Spider-Man",
+     "number": "615"
+    },
+    {
+     "cv": 189487,
+     "series": "The Amazing Spider-Man",
+     "number": "616"
+    },
+    {
+     "cv": 192294,
+     "series": "The Amazing Spider-Man",
+     "number": "617"
+    },
+    {
+     "cv": 193352,
+     "series": "The Amazing Spider-Man",
+     "number": "618"
+    },
+    {
+     "cv": 194422,
+     "series": "The Amazing Spider-Man",
+     "number": "619"
+    },
+    {
+     "cv": 196462,
+     "series": "The Amazing Spider-Man",
+     "number": "620"
+    },
+    {
+     "cv": 197353,
+     "series": "The Amazing Spider-Man",
+     "number": "621"
+    },
+    {
+     "cv": 198252,
+     "series": "The Amazing Spider-Man",
+     "number": "622"
+    },
+    {
+     "cv": 198697,
+     "series": "The Amazing Spider-Man",
+     "number": "623"
+    },
+    {
+     "cv": 199902,
+     "series": "The Amazing Spider-Man",
+     "number": "624"
+    },
+    {
+     "cv": 200765,
+     "series": "The Amazing Spider-Man",
+     "number": "625"
+    },
+    {
+     "cv": 201706,
+     "series": "The Amazing Spider-Man",
+     "number": "626"
+    },
+    {
+     "cv": 202575,
+     "series": "The Amazing Spider-Man",
+     "number": "627"
+    },
+    {
+     "cv": 208548,
+     "series": "The Amazing Spider-Man",
+     "number": "628"
+    },
+    {
+     "cv": 210222,
+     "series": "The Amazing Spider-Man",
+     "number": "629"
+    },
+    {
+     "cv": 211974,
+     "series": "The Amazing Spider-Man",
+     "number": "630"
+    },
+    {
+     "cv": 213457,
+     "series": "The Amazing Spider-Man",
+     "number": "631"
+    },
+    {
+     "cv": 216005,
+     "series": "The Amazing Spider-Man",
+     "number": "632"
+    },
+    {
+     "cv": 219553,
+     "series": "The Amazing Spider-Man",
+     "number": "633"
+    },
+    {
+     "cv": 219556,
+     "series": "The Amazing Spider-Man",
+     "number": "634"
+    },
+    {
+     "cv": 220583,
+     "series": "The Amazing Spider-Man",
+     "number": "635"
+    },
+    {
+     "cv": 223277,
+     "series": "The Amazing Spider-Man",
+     "number": "636"
+    },
+    {
+     "cv": 224565,
+     "series": "The Amazing Spider-Man",
+     "number": "637"
+    }
+   ]
+  },
+  {
+   "name": "No One Dies",
+   "description": "After a funeral, Peter Parker makes a vow: while he is around, no one dies. Then a new villain called Massacre arrives to test it.",
+   "issues": [
+    {
+     "cv": 263708,
+     "series": "The Amazing Spider-Man",
+     "number": "655"
+    },
+    {
+     "cv": 266014,
+     "series": "The Amazing Spider-Man",
+     "number": "656"
+    }
+   ]
+  },
+  {
+   "name": "Spider-Island",
+   "description": "The people of Manhattan are waking up with spider powers, and soon everyone in the city can do what Spider-Man can. When the whole island is Spider-Man, what is one more?",
+   "issues": [
+    {
+     "cv": 281822,
+     "series": "The Amazing Spider-Man",
+     "number": "666"
+    },
+    {
+     "cv": 285544,
+     "series": "The Amazing Spider-Man",
+     "number": "667"
+    },
+    {
+     "cv": 290665,
+     "series": "The Amazing Spider-Man",
+     "number": "668"
+    },
+    {
+     "cv": 292609,
+     "series": "The Amazing Spider-Man",
+     "number": "669"
+    },
+    {
+     "cv": 293619,
+     "series": "The Amazing Spider-Man",
+     "number": "670"
+    },
+    {
+     "cv": 294956,
+     "series": "The Amazing Spider-Man",
+     "number": "671"
+    },
+    {
+     "cv": 299744,
+     "series": "The Amazing Spider-Man",
+     "number": "672"
+    },
+    {
+     "cv": 301042,
+     "series": "The Amazing Spider-Man",
+     "number": "673"
+    }
+   ]
+  },
+  {
+   "name": "Dying Wish",
+   "description": "Doctor Octopus is dying, his body worn out by a lifetime of fights with Spider-Man, and he has one last scheme. Issue #700 ends an era.",
+   "issues": [
+    {
+     "cv": 369103,
+     "series": "The Amazing Spider-Man",
+     "number": "698"
+    },
+    {
+     "cv": 371256,
+     "series": "The Amazing Spider-Man",
+     "number": "699"
+    },
+    {
+     "cv": 373805,
+     "series": "The Amazing Spider-Man",
+     "number": "700"
+    }
+   ]
+  },
+  {
+   "name": "Spider-Verse",
+   "description": "Someone is hunting Spider-People across every reality, working their way through the Multiverse. Spider-Man joins an army of Spiders from other worlds to stop them.",
+   "issues": [
+    {
+     "cv": 469487,
+     "series": "The Amazing Spider-Man",
+     "number": "9"
+    },
+    {
+     "cv": 470416,
+     "series": "The Amazing Spider-Man",
+     "number": "10"
+    },
+    {
+     "cv": 472897,
+     "series": "The Amazing Spider-Man",
+     "number": "11"
+    },
+    {
+     "cv": 475450,
+     "series": "The Amazing Spider-Man",
+     "number": "12"
+    },
+    {
+     "cv": 476779,
+     "series": "The Amazing Spider-Man",
+     "number": "13"
+    },
+    {
+     "cv": 479254,
+     "series": "The Amazing Spider-Man",
+     "number": "14"
+    },
+    {
+     "cv": 480668,
+     "series": "The Amazing Spider-Man",
+     "number": "15"
+    }
+   ]
+  }
+ ]
+}

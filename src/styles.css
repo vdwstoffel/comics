@@ -5257,6 +5257,24 @@ textarea.input:hover:not(:focus) {
   margin-top: 32px;
 }
 
+/* Where a series' best-of picks come from: one quiet line over the stories, linking each
+   ranking so the choice can be checked rather than taken on trust. */
+.best-of__credits {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  margin: 0 0 16px;
+}
+
+.best-of__credits a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.best-of__credits a:hover {
+  color: var(--text);
+}
+
 /* The checkbox and its words read as one line, which is what a label is for. */
 .modal-field--check label {
   display: flex;

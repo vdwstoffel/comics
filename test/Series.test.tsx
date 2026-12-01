@@ -371,3 +371,80 @@ test('a series with no limited series shows no such heading', async () => {
   await screen.findByText('The Amazing Spider-Man (2022)')
   expect(screen.queryByRole('heading', { name: /Limited series/i })).not.toBeInTheDocument()
 })
+
+// --- Best of ---------------------------------------------------------------------------
+
+const BEST_OF = {
+  sources: [{ name: 'IGN', url: 'https://ign/best' }, { name: 'CBR', url: 'https://cbr/best' }],
+  stories: [
+    {
+      name: "Kraven's Last Hunt",
+      description: 'Kraven has one hunt left.',
+      cover: 'https://cv/web-31.jpg',
+      issues: [
+        { id: 9031, volumeName: 'Web of Spider-Man', number: '31', coverDate: '1987-10-01', owned: false, match: null },
+        { id: 293, volumeName: 'The Amazing Spider-Man', number: '293', coverDate: '1987-10-01', owned: true, bookId: 5, readState: 'read' },
+      ],
+    },
+  ],
+}
+
+/** The series, and a best-of for it - or none, as most series have. */
+function mockWithBestOf(bestOf: unknown = BEST_OF) {
+  globalThis.fetch = vi.fn(async (url: string) => {
+    const u = String(url)
+    const body = u.includes('/best-of') ? bestOf
+      : u.startsWith('/api/downloads') ? { active: [], queue: [], history: [] }
+        : withShelves({ series: SERIES })
+    return { ok: true, status: 200, json: async () => body }
+  }) as unknown as typeof fetch
+}
+
+test('a series with no best-of has no tabs to choose between', async () => {
+  mockWithBestOf({ sources: [], stories: [] })
+  renderAt('/series/Amazing%20Spider-Man')
+  expect(await screen.findByText('Amazing Spider-Man (2025)')).toBeInTheDocument()
+  expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+})
+
+test('a series with a best-of opens on its issues, with Best of beside them', async () => {
+  mockWithBestOf()
+  renderAt('/series/Amazing%20Spider-Man')
+  const tabs = await screen.findByRole('tablist', { name: 'Series view' })
+  expect(within(tabs).getByRole('tab', { name: 'Issues' })).toHaveAttribute('aria-selected', 'true')
+  expect(within(tabs).getByRole('tab', { name: 'Best of' })).toHaveAttribute('aria-selected', 'false')
+  expect(screen.getByText('Amazing Spider-Man (2025)')).toBeInTheDocument()
+  expect(screen.queryByText("Kraven's Last Hunt")).not.toBeInTheDocument()
+})
+
+test('Best of trades the shelf for the stories, and credits the rankings', async () => {
+  mockWithBestOf()
+  renderAt('/series/Amazing%20Spider-Man')
+  fireEvent.click(await screen.findByRole('tab', { name: 'Best of' }))
+
+  expect(await screen.findByRole('heading', { name: "Kraven's Last Hunt" })).toBeInTheDocument()
+  expect(screen.getByText('Kraven has one hunt left.')).toBeInTheDocument()
+  // Dated by its first issue's cover, and counted in what you have read of it.
+  expect(screen.getByText('Oct 1987')).toBeInTheDocument()
+  expect(screen.getByText('1 of 2 read')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'IGN' })).toHaveAttribute('href', 'https://ign/best')
+  expect(screen.getByRole('link', { name: 'CBR' })).toHaveAttribute('href', 'https://cbr/best')
+  expect(screen.queryByText('Amazing Spider-Man (2025)')).not.toBeInTheDocument()
+})
+
+// So a back press from one of a story's issues lands on the story, not on the shelf.
+test('the tab is kept in the url', async () => {
+  mockWithBestOf()
+  renderAt('/series/Amazing%20Spider-Man?tab=best-of')
+  expect(await screen.findByRole('heading', { name: "Kraven's Last Hunt" })).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Best of' })).toHaveAttribute('aria-selected', 'true')
+})
+
+// Another series' part of the story is one of its chapters, in its place.
+test("a story's issues open under More, another series' chapter among them", async () => {
+  mockWithBestOf()
+  renderAt('/series/Amazing%20Spider-Man?tab=best-of')
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }))
+  expect(await screen.findByText('Web of Spider-Man #31')).toBeInTheDocument()
+  expect(screen.getByText('The Amazing Spider-Man #293')).toBeInTheDocument()
+})

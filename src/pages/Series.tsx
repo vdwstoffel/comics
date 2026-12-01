@@ -8,11 +8,19 @@ import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
 import { splitAnnuals } from '../lib/annuals'
 import { useBackOrigin } from '../lib/backOrigin'
 import OtherVolumes from '../components/OtherVolumes'
+import BestOf from '../components/BestOf'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+
+type SeriesTab = 'issues' | 'best-of'
+
+const TABS: ReadonlyArray<{ id: SeriesTab; label: string }> = [
+  { id: 'issues', label: 'Issues' },
+  { id: 'best-of', label: 'Best of' },
+]
 
 export default function Series() {
   const { name } = useParams()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const seriesName = decodeURIComponent(name ?? '')
   useDocumentTitle(seriesName)
   const status = statusFrom(searchParams)
@@ -35,6 +43,23 @@ export default function Series() {
     queryFn: () => api.getSeriesByName(seriesName),
     enabled: status !== null,
   })
+
+  // A series' best stories, written down in code. Most series have none, and with none
+  // there is no tab to choose and the page is the shelf it has always been. Keyed under
+  // 'series' so a download that lands redraws its tile, as it does the shelf's.
+  const { data: bestOf } = useQuery({
+    queryKey: ['series', seriesName, 'best-of'],
+    queryFn: () => api.getBestOf(seriesName),
+  })
+  const hasBestOf = Array.isArray(bestOf?.stories) && bestOf.stories.length > 0
+  // The tab lives in the url, so a back press from a story's issue lands on the story.
+  const tab: SeriesTab = hasBestOf && searchParams.get('tab') === 'best-of' ? 'best-of' : 'issues'
+  const chooseTab = (id: SeriesTab) => setSearchParams((prev) => {
+    const next = new URLSearchParams(prev)
+    if (id === 'issues') next.delete('tab')
+    else next.set('tab', id)
+    return next
+  }, { replace: true })
 
   const remove = useMutation({
     mutationFn: () => api.deleteSeries(seriesName),
@@ -121,66 +146,89 @@ export default function Series() {
         />
       )}
 
-      <div className="tile-grid">
-        {mainShelves.map((shelf) => (
-          <CoverTile
-            key={shelf.key}
-            /* A shelf of several editions is a thing of its own and has a page of its
-               own; a shelf of one is that edition, and goes on linking where it always
-               did. volumeId carries exactly that distinction. */
-            to={withStatus(
-              shelf.volumeId == null ? `/edition/${shelf.editions[0].id}` : `/volume/${shelf.volumeId}`,
-              status,
-            )}
-            state={back}
-            /* The shelf has no art of its own, so it borrows the first edition's, the
-               way the annuals tile borrows the first annual's. */
-            img={`/api/editions/${shelf.editions[0].id}/thumbnail`}
-            title={shelf.name}
-            subtitle={`${shelf.bookCount} issue${shelf.bookCount === 1 ? '' : 's'}`}
-          />
-        ))}
-        {grouped && (
-          <CoverTile
-            to={withStatus(`/series/${encodeURIComponent(seriesName)}/annuals`, status)}
-            /* The first annual's cover, because the group has no art of its own and a
-               blank box beside the run would read as a thumbnail that failed to load. */
-            img={`/api/editions/${annuals[0].editions[0].id}/thumbnail`}
-            title="Annuals"
-            subtitle={`${annualIssues} issue${annualIssues === 1 ? '' : 's'}`}
-          />
-        )}
-      </div>
+      {hasBestOf && (
+        <div className="tabs" role="tablist" aria-label="Series view">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              className={tab === t.id ? 'tab tab--on' : 'tab'}
+              onClick={() => chooseTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {limitedShelves.length > 0 && (
-        <section className="series-limited">
-          <h2 className="shelf-heading">Limited series</h2>
+      {tab === 'best-of' && bestOf && <BestOf bestOf={bestOf} />}
+
+      {tab === 'issues' && (
+        <>
           <div className="tile-grid">
-            {limitedShelves.map((shelf) => (
+            {mainShelves.map((shelf) => (
               <CoverTile
                 key={shelf.key}
+                /* A shelf of several editions is a thing of its own and has a page of its
+                   own; a shelf of one is that edition, and goes on linking where it always
+                   did. volumeId carries exactly that distinction. */
                 to={withStatus(
                   shelf.volumeId == null ? `/edition/${shelf.editions[0].id}` : `/volume/${shelf.volumeId}`,
                   status,
                 )}
                 state={back}
+                /* The shelf has no art of its own, so it borrows the first edition's, the
+                   way the annuals tile borrows the first annual's. */
                 img={`/api/editions/${shelf.editions[0].id}/thumbnail`}
                 title={shelf.name}
                 subtitle={`${shelf.bookCount} issue${shelf.bookCount === 1 ? '' : 's'}`}
               />
             ))}
+            {grouped && (
+              <CoverTile
+                to={withStatus(`/series/${encodeURIComponent(seriesName)}/annuals`, status)}
+                /* The first annual's cover, because the group has no art of its own and a
+                   blank box beside the run would read as a thumbnail that failed to load. */
+                img={`/api/editions/${annuals[0].editions[0].id}/thumbnail`}
+                title="Annuals"
+                subtitle={`${annualIssues} issue${annualIssues === 1 ? '' : 's'}`}
+              />
+            )}
           </div>
-        </section>
-      )}
 
-      {/* Held back until the whole series is in hand: offering a volume as new because a
-          filter is hiding the copy you own is worse than offering it a moment later. */}
-      {scope && (
-        <OtherVolumes
-          series={series.name}
-          ownedVolumeIds={ownedVolumeIds}
-          publisher={seriesPublisher}
-        />
+          {limitedShelves.length > 0 && (
+            <section className="series-limited">
+              <h2 className="shelf-heading">Limited series</h2>
+              <div className="tile-grid">
+                {limitedShelves.map((shelf) => (
+                  <CoverTile
+                    key={shelf.key}
+                    to={withStatus(
+                      shelf.volumeId == null ? `/edition/${shelf.editions[0].id}` : `/volume/${shelf.volumeId}`,
+                      status,
+                    )}
+                    state={back}
+                    img={`/api/editions/${shelf.editions[0].id}/thumbnail`}
+                    title={shelf.name}
+                    subtitle={`${shelf.bookCount} issue${shelf.bookCount === 1 ? '' : 's'}`}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Held back until the whole series is in hand: offering a volume as new because a
+              filter is hiding the copy you own is worse than offering it a moment later. */}
+          {scope && (
+            <OtherVolumes
+              series={series.name}
+              ownedVolumeIds={ownedVolumeIds}
+              publisher={seriesPublisher}
+            />
+          )}
+        </>
       )}
     </div>
   )

@@ -7,8 +7,16 @@ import { saleLabel } from '../lib/saleLabel'
 // the page is for, and a paperback's blurb can run to a paragraph or three.
 const LONG_BLURB = 240
 
+/**
+ * What the group's heading draws, which is all it asks of a story: a paperback of a run,
+ * or one of a series' best stories.
+ */
+export type StoryGroupHeading =
+  Pick<StorySection, 'title' | 'onSale' | 'blurb' | 'href' | 'coverUrl' | 'read' | 'total' | 'here'>
+  & { kind: string }
+
 interface StoryGroupProps {
-  section: StorySection
+  section: StoryGroupHeading
   children: ReactNode
   /** What can be done about the story as a whole - getting what is missing of it. */
   action?: ReactNode

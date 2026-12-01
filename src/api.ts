@@ -468,6 +468,20 @@ export interface ApiListPhase {
 
 export interface ReadingListsResponse { lists: ApiReadingListSummary[] }
 
+/** One of a series' best stories: its issues in reading order, other series' parts and all. */
+export interface ApiBestOfStory {
+  name: string
+  description: string | null
+  cover: string | null
+  issues: ApiArcIssue[]
+}
+
+/** A series' best-of. No stories means the series has none, and the page draws no tab. */
+export interface BestOfResponse {
+  sources: Array<{ name: string; url: string }>
+  stories: ApiBestOfStory[]
+}
+
 /**
  * A whole list, every tie-in marked, which is how the page draws it whatever the length.
  * `length` is the one you follow it in, Core when you do not. `next` is where you are in
@@ -1061,6 +1075,9 @@ export const api = {
   /** A gap in a reading list. Where it lands is the server's decision, as for an arc. */
   downloadListIssue: (cvIssueId: number, indexId?: number) =>
     json<QueuedResponse>(`/api/lists/issues/${cvIssueId}/download`, pickedRowPost(indexId)),
+  getBestOf: (series: string) => json<BestOfResponse>(`/api/series/${encodeURIComponent(series)}/best-of`),
+  downloadBestOfIssue: (cvIssueId: number, indexId?: number) =>
+    json<QueuedResponse>(`/api/best-of/issues/${cvIssueId}/download`, pickedRowPost(indexId)),
   resolveCharacter: (bookId: string | number, name: string) =>
     json<CharacterRef>(`/api/books/${bookId}/character?name=${encodeURIComponent(name)}`),
   getCharacterPage: (id: number) => json<CharacterPage>(`/api/characters/${id}`),

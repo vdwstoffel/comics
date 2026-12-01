@@ -19,6 +19,10 @@
  *       each against the series and number the draft expected, and writes the module.
  *       Drafts are kept in scripts/reading-lists/, so a list can be changed and rewritten.
  *
+ *   npx tsx scripts/reading-list-entries.ts best-of <draft.json> <server/bestOf/x.ts>
+ *       The same for a series' best-of: its stories, each read and checked the same way.
+ *       Drafts are kept in scripts/best-of/.
+ *
  * The key comes from COMICVINE_KEY, or is read - read-only - from the app's settings in
  * data/library.sqlite. Nothing here writes to the database.
  */
@@ -49,6 +53,14 @@ interface Draft {
 }
 
 interface DraftSection { name: string; note?: string | null; issues: DraftIssue[] }
+
+interface BestOfDraft {
+  /** Who the rankings are of: "Spider-Man". */
+  subject: string
+  exportName: string
+  sources: Array<{ name: string; url: string }>
+  stories: Array<{ name: string; description?: string; issues: DraftIssue[] }>
+}
 type DraftPhase = DraftSection | { name: string; note?: string | null; sections: DraftSection[] }
 
 const issuesOf = (phase: DraftPhase): DraftIssue[] =>
@@ -133,9 +145,13 @@ function entryLine(issue: CvListedIssue, extra: boolean): string {
   return `        { ${fields.join(', ')} },`
 }
 
-async function write(draftPath: string, outPath: string): Promise<void> {
-  const draft = JSON.parse(readFileSync(draftPath, 'utf8')) as Draft
-  const ids = draft.phases.flatMap((p) => issuesOf(p).map((i) => i.cv))
+/**
+ * Every issue of a draft as Comic Vine has it, each checked against what the draft said it
+ * was. Throws on an id listed twice, an id Comic Vine does not know, or an issue with no
+ * volume; prints a warning where the draft's series or number disagrees with Comic Vine.
+ */
+async function readChecked(issues: DraftIssue[]): Promise<Map<number, CvListedIssue>> {
+  const ids = issues.map((i) => i.cv)
   const dupes = ids.filter((id, i) => ids.indexOf(id) !== i)
   if (dupes.length) throw new Error(`issues listed twice: ${[...new Set(dupes)].join(', ')}`)
 
@@ -145,7 +161,7 @@ async function write(draftPath: string, outPath: string): Promise<void> {
 
   // The source's own names are a check, not data: a mismatch is the source being wrong
   // about an id, which is the one mistake this file must not inherit.
-  for (const issue of draft.phases.flatMap(issuesOf)) {
+  for (const issue of issues) {
     const got = read.get(issue.cv)!
     if (issue.number != null && issue.number !== got.number) {
       console.error(`#${issue.cv}: draft says #${issue.number}, Comic Vine says #${got.number} (${got.volumeName})`)
@@ -155,8 +171,15 @@ async function write(draftPath: string, outPath: string): Promise<void> {
     }
     if (got.volumeId == null) throw new Error(`#${issue.cv} has no volume on Comic Vine`)
   }
+  return read
+}
 
-  const cover = read.get(ids[0])?.imageUrl
+async function write(draftPath: string, outPath: string): Promise<void> {
+  const draft = JSON.parse(readFileSync(draftPath, 'utf8')) as Draft
+  const issues = draft.phases.flatMap(issuesOf)
+  const read = await readChecked(issues)
+
+  const cover = read.get(issues[0].cv)?.imageUrl
   const lines = [
     "import type { ReadingList } from './types.js'",
     '',
@@ -210,6 +233,53 @@ async function write(draftPath: string, outPath: string): Promise<void> {
   console.error(`wrote ${outPath}`)
 }
 
+async function writeBestOf(draftPath: string, outPath: string): Promise<void> {
+  const draft = JSON.parse(readFileSync(draftPath, 'utf8')) as BestOfDraft
+  const read = await readChecked(draft.stories.flatMap((s) => s.issues))
+
+  // A story is drawn in the order its issues are listed, and the stories in the order they
+  // came out - a draft that disagrees with its own dates is a slip, not a choice.
+  const firstDate = (s: BestOfDraft['stories'][number]) => read.get(s.issues[0].cv)?.coverDate ?? ''
+  draft.stories.forEach((story, i) => {
+    const prev = draft.stories[i - 1]
+    if (prev && firstDate(prev) > firstDate(story)) {
+      console.error(`${story.name} (${firstDate(story)}) is listed after ${prev.name} (${firstDate(prev)})`)
+    }
+  })
+
+  const lines = [
+    "import type { BestOf } from './types.js'",
+    '',
+    `// Written by scripts/reading-list-entries.ts from ${draftPath} and Comic Vine.`,
+    '// Change the draft and write it again; never edit the entries.',
+    `export const ${draft.exportName}: BestOf = {`,
+    `  subject: ${quote(draft.subject)},`,
+    '  sources: [',
+    ...draft.sources.map((s) => `    { name: ${quote(s.name)}, url: ${quote(s.url)} },`),
+    '  ],',
+    '  stories: [',
+    ...draft.stories.flatMap((story) => {
+      const cover = read.get(story.issues[0].cv)?.imageUrl
+      return [
+        '    {',
+        `      name: ${quote(story.name)},`,
+        ...(story.description ? [`      description: ${quote(story.description)},`] : []),
+        ...(cover ? [`      cover: ${quote(cover)},`] : []),
+        '      issues: [',
+        ...story.issues.map((i) => entryLine(read.get(i.cv)!, false)),
+        '      ],',
+        '    },',
+      ]
+    }),
+    '  ],',
+    '}',
+    '',
+  ]
+  writeFileSync(outPath, lines.join('\n'))
+  for (const story of draft.stories) console.error(`${story.name}: ${story.issues.length} issue${story.issues.length === 1 ? '' : 's'}`)
+  console.error(`wrote ${outPath}`)
+}
+
 const [command, ...args] = process.argv.slice(2)
 if (command === 'cbl' && args[0]) {
   console.log(JSON.stringify(fromCbl(args[0]), null, 2))
@@ -217,7 +287,9 @@ if (command === 'cbl' && args[0]) {
   console.log(JSON.stringify(await fromVolume(Number(args[0]), args.slice(1)), null, 2))
 } else if (command === 'write' && args.length === 2) {
   await write(args[0], args[1])
+} else if (command === 'best-of' && args.length === 2) {
+  await writeBestOf(args[0], args[1])
 } else {
-  console.error('usage: reading-list-entries.ts cbl <file.cbl> | volume <id> <numbers...> | write <draft.json> <out.ts>')
+  console.error('usage: reading-list-entries.ts cbl <file.cbl> | volume <id> <numbers...> | write <draft.json> <out.ts> | best-of <draft.json> <out.ts>')
   process.exit(1)
 }

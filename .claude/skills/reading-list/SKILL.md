@@ -84,3 +84,6 @@ every warning it prints. Then:
    you had to choose between, and anything you left out.
 
 To change a list, edit its draft and run `write` again. Never edit the generated entries.
+
+A character's best stories ("the best Batman stories", "a Spider-Man story with Carnage")
+are not a reading list: they are a series page's Best of tab - see the `best-of` skill.

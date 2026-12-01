@@ -2,46 +2,16 @@ import {
   listReadingLists, getReadingListBySlug, issuesIn, hasExtras, nextIssueIndex,
   getListLength, findReadingListIssue,
 } from '../models/readingLists.js'
-import type { ListLength, ReadingList, ReadingListIssue } from '../readingLists/types.js'
+import type { ListLength, ReadingList } from '../readingLists/types.js'
 import { ownedIssueIds } from '../models/arcs.js'
-import { finishedIssueIds, deriveReadState } from '../models/progress.js'
-import { getBook } from '../models/books.js'
-import { getEditionByComicvineId } from '../models/editions.js'
-import { findMatchForIssue } from '../services/issueMatching.js'
-import { startIssueDownload, issueLabel, pickedRow } from '../services/issueDownload.js'
+import { finishedIssueIds } from '../models/progress.js'
+import { issueLabel } from '../services/issueDownload.js'
 import type { PickedRowBody } from '../services/issueDownload.js'
+import { storyIssueView, downloadStoryIssue } from '../services/storyIssue.js'
 import { fetchSourcePage } from '../lib/comicIndexSource.js'
-import type { App, Db } from '../types.js'
+import type { App } from '../types.js'
 
 interface SlugParams { slug: string }
-
-/**
- * One entry as the page draws it, in the arc page's own terms - an owned issue carries its
- * book and read state, a missing one its match - so the two pages can share the tile.
- */
-function issueView(db: Db, owned: Map<number, number>, entry: ReadingListIssue) {
-  const issue = {
-    id: entry.cv,
-    number: entry.number,
-    volumeName: entry.volume,
-    volumeId: entry.volumeId,
-    ...(entry.coverDate ? { coverDate: entry.coverDate } : {}),
-    ...(entry.title ? { name: entry.title } : {}),
-    // A missing issue's tile opens Comic Vine, the way an arc's does.
-    ...(entry.siteUrl ? { siteUrl: entry.siteUrl } : {}),
-    extra: !!entry.extra,
-  }
-  const bookId = owned.get(entry.cv)
-  // Only what you are missing is worth matching, and the match keys on the issue's own
-  // volume - a list crosses runs the way an arc does.
-  if (bookId == null) {
-    return { ...issue, owned: false, match: findMatchForIssue(db, entry.volume, { id: entry.cv, number: entry.number, coverDate: entry.coverDate }) }
-  }
-  const book = getBook(db, bookId)
-  if (!book) return { ...issue, owned: true, bookId }
-  const { readState, percent } = deriveReadState(db, book)
-  return { ...issue, owned: true, bookId, readState, percent }
-}
 
 /** The next issue in each length, by Comic Vine id, or null when you have read it all. */
 function nextIn(list: ReadingList, finished: Set<number>) {
@@ -129,38 +99,20 @@ export default async function readingListRoutes(app: App, opts: ReadingListRoute
         sections: (phase.sections ?? [{ name: null, note: undefined, issues: phase.issues }]).map((section) => ({
           name: section.name,
           note: section.note ?? null,
-          issues: section.issues.map((entry) => issueView(app.db, owned, entry)),
+          issues: section.issues.map((entry) => storyIssueView(app.db, owned, entry)),
         })),
       })),
     }
   })
 
-  /**
-   * Download the one scraped release that is this missing list issue. The arc route's rule
-   * for where it lands, for the arc route's reason: an edition already claiming the Comic
-   * Vine volume takes it, and otherwise the volume's own name makes one. The match is
-   * re-derived here rather than taken from the page, so a rescrape between the render and
-   * the press cannot turn the button into a download of something else.
-   */
+  /** Download the one scraped release that is this missing list issue - see downloadStoryIssue. */
   app.post<{ Params: { cvIssueId: string }; Body: PickedRowBody }>(
     '/api/lists/issues/:cvIssueId/download',
     async (req, reply) => {
       const entry = findReadingListIssue(Number(req.params.cvIssueId))
       if (!entry) return reply.code(404).send({ error: 'issue not in any reading list' })
 
-      const existing = getEditionByComicvineId(app.db, entry.volumeId)
-      const result = await startIssueDownload(app, {
-        volumeName: entry.volume,
-        editionName: existing?.name ?? entry.volume,
-        issue: { id: entry.cv, number: entry.number, coverDate: entry.coverDate },
-        label: issueLabel(entry.volume, entry.number),
-        indexId: pickedRow(req.body),
-        fetchPage,
-      })
-      if (!result.ok) {
-        return reply.code(result.code).send({ reason: result.reason, error: result.error, entry: result.entry })
-      }
-      return reply.code(202).send({ queued: true, entry: result.entry })
+      return downloadStoryIssue(app, reply, entry, req.body, fetchPage)
     },
   )
 }
