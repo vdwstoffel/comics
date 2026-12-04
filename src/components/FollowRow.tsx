@@ -22,7 +22,7 @@ interface FollowRowProps {
  * taking up the rest of the line.
  *
  * The cover is the tile the grid draws, untouched, so what pressing it does cannot drift
- * between the two layouts: a run's still opens the comic, an arc's still opens the arc,
+ * between the two layouts: a run's still opens the comic's page, an arc's still opens the arc,
  * and a blank still carries its Find.
  */
 export default function FollowRow({ cover, name, to, meta, summary, children }: FollowRowProps) {

@@ -190,7 +190,8 @@ test('a volume follow draws the annual its run has taken in', async () => {
   })
   show()
   const cover = await screen.findByRole('link', { name: 'Iron Man #1' })
-  expect(cover).toHaveAttribute('href', '/read/40')
+  // Opened on the run's page, where the run has placed it - not the annual's own edition.
+  expect(cover).toHaveAttribute('href', '/edition/1?issue=book-40')
   expect(screen.queryByText(/waiting on the next issue/i)).not.toBeInTheDocument()
 })
 
@@ -700,8 +701,8 @@ test('as rows, a run is its cover beside its name, its issue, and that comic\'s 
   show()
   expect(await screen.findByText(STORY)).toBeInTheDocument()
   const row = document.querySelector('.follow-row')!
-  // The cover still opens the comic, as it does on the shelf.
-  expect(within(row as HTMLElement).getByRole('link', { name: 'Iron Man #6' })).toHaveAttribute('href', '/read/9')
+  // The cover opens the comic's page, as it does in the grid.
+  expect(within(row as HTMLElement).getByRole('link', { name: 'Iron Man #6' })).toHaveAttribute('href', '/edition/1?issue=book-9')
   expect(row.querySelector('.follow-row__name a')).toHaveAttribute('href', '/edition/1?status=unread')
   expect(row.querySelector('.follow-row__meta')).toHaveTextContent('#6')
   expect(within(row as HTMLElement).getByRole('button', { name: /unfollow iron man/i })).toBeInTheDocument()

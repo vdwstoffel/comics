@@ -147,6 +147,20 @@ test('a collapsed tile is named for the volume and links to its shelf', () => {
   expect(name).toHaveAttribute('href', '/volume/142577?status=unread')
 })
 
+// Following is where you check on a run rather than pick what to read, so its covers stop
+// at the comic's page - the run, standing on that comic - instead of opening the reader.
+test('asked to, the deck opens the comic in its run instead of the reader', () => {
+  render(<MemoryRouter><VolumeGroupTile group={group(3)} coverOpens="page" /></MemoryRouter>)
+  const cover = screen.getByRole('link', { name: 'Venom (2025) #255' })
+  expect(cover).toHaveAttribute('href', '/edition/9?issue=book-1')
+})
+
+test('a collapsed shelf opens the comic on the volume\'s page', () => {
+  render(<MemoryRouter><VolumeGroupTile group={collectedGroup()} coverOpens="page" /></MemoryRouter>)
+  const cover = screen.getByRole('link', { name: 'The Amazing Spider-Man (2022) #255' })
+  expect(cover).toHaveAttribute('href', '/volume/142577?issue=book-1')
+})
+
 test('an uncollapsed tile still links to its edition', () => {
   render(<MemoryRouter><VolumeGroupTile group={group(2)} /></MemoryRouter>)
   expect(screen.getByRole('link', { name: 'Venom (2025)' })).toHaveAttribute('href', '/edition/9?status=unread')

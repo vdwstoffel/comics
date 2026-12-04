@@ -6,6 +6,7 @@ import TileProgress from './TileProgress'
 import StoryLine from './StoryLine'
 import type { ApiStoryLine } from '../api'
 import { shelfHref } from '../lib/volumeGroups'
+import { runHref } from '../pages/BookRedirect'
 import type { VolumeGroup } from '../lib/volumeGroups'
 
 interface VolumeGroupTileProps {
@@ -21,6 +22,10 @@ interface VolumeGroupTileProps {
   unread?: boolean
   /** The story the comic on the cover is in, where a paperback collects it. */
   story?: ApiStoryLine | null
+  /** Where the cover goes. The reader on the library's shelves, where you choose what to
+   *  read next. The comic's page on Following, where you check on a run, and opening the
+   *  comic full screen took you further than you meant to go. */
+  coverOpens?: 'reader' | 'page'
 }
 
 /**
@@ -46,7 +51,7 @@ interface VolumeGroupTileProps {
  * unmatched comic has no number either, and the volume's name alone would collide with
  * the name link right beside it, so it says which of the two it is instead.
  */
-export default function VolumeGroupTile({ group, showCount = true, unread = true, story }: VolumeGroupTileProps) {
+export default function VolumeGroupTile({ group, showCount = true, unread = true, story, coverOpens = 'reader' }: VolumeGroupTileProps) {
   // Read off the page this tile is drawn on rather than passed in: the library and the
   // follows shelf draw the same tile and it has no idea which of them it is on.
   const back = useBackOrigin()
@@ -74,11 +79,16 @@ export default function VolumeGroupTile({ group, showCount = true, unread = true
         {/* Straight into the comic. The shelf is where you choose what to read next, so
             choosing one should start reading it rather than stopping at a page about it.
             `back: 'run'` is what the reader closes into - this volume's run, standing on
-            this comic - because the shelf you came from will no longer be showing it. */}
+            this comic - because the shelf you came from will no longer be showing it.
+            Asked for the page instead, it goes to that same place: the shelf's run, not
+            the comic's own edition, so a run's annual opens inside the run that took it
+            in. Its back leads to the page you came from, since that page still shows it. */}
         <Link
           className="volume-tile__cover"
-          to={`/read/${next.id}`}
-          state={{ back: 'run' }}
+          to={coverOpens === 'page'
+            ? runHref(group.shelfVolumeId, group.editionId, next.id)
+            : `/read/${next.id}`}
+          state={coverOpens === 'page' ? back : { back: 'run' }}
           aria-label={next.number ? `${group.shelfName} #${next.number}` : `${group.shelfName}, next unread`}
         >
           {/* The comic this opens, not the volume it belongs to: a volume's own

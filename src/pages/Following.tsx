@@ -208,7 +208,7 @@ export default function Following() {
       ? { name: follow.name, books: held, seriesCount: new Set(held.map((b) => b.editionId)).size }
       : undefined
     const tile = volumeGroup
-      ? <VolumeGroupTile group={volumeGroup} showCount={false} story={story} />
+      ? <VolumeGroupTile group={volumeGroup} showCount={false} story={story} coverOpens="page" />
       : arcGroup
         ? <ArcGroupTile group={arcGroup} showCount={false} />
         : listGroup
