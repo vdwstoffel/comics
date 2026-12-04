@@ -1,6 +1,6 @@
 import { BEST_OF } from '../bestOf/index.js'
 import type { BestOfIssue, BestOfSource, BestOfStory } from '../bestOf/types.js'
-import { deriveSeriesName, seriesMatchKey } from '../lib/seriesName.js'
+import { deriveSeriesName, seriesMatchKey, withoutSubtitle } from '../lib/seriesName.js'
 import type { Series } from './series.js'
 
 /**
@@ -30,10 +30,13 @@ export interface SeriesStories {
  * Kraven's Last Hunt on The Amazing Spider-Man, on Web of Spider-Man and on Spectacular,
  * and The Death of Jean DeWolff on Spectacular alone, never on Amazing.
  *
- * "Would be" is Comic Vine's name for the issue's volume, as a download would file it,
- * so a story shows on its series before you own the volume it is in: Spider-Verse is on
- * the Amazing Spider-Man page without its 2014 volume. "Is" is the volume ids the series
- * holds, so an edition filed under a name of your own still brings its stories with it.
+ * "Would be" is Comic Vine's name for the issue's volume, so a story shows on its series
+ * before you own the volume it is in: Spider-Verse is on the Amazing Spider-Man page
+ * without its 2014 volume. A volume named for a character - "Batman: The Long Halloween"
+ * - also puts its story on that character's page, where a download of it is filed; that
+ * holds whatever else you own, so the page can offer every story to fetch. "Is" is the
+ * volume ids the series holds, so an edition filed under a name of your own still brings
+ * its stories with it.
  *
  * The series itself is passed in, and may be absent: a series you hold nothing of has a
  * name and no editions, and only the first test applies to it.
@@ -41,8 +44,12 @@ export interface SeriesStories {
 export function storiesFor(seriesName: string, series: Series | undefined): SeriesStories {
   const key = seriesMatchKey(seriesName)
   const held = volumesOf(series)
-  const ranIn = (issue: BestOfIssue) =>
-    held.has(issue.volumeId) || seriesMatchKey(deriveSeriesName(issue.volume)) === key
+  const namedFor = (volume: string) => {
+    const series = deriveSeriesName(volume)
+    const franchise = withoutSubtitle(series)
+    return [series, ...(franchise ? [franchise] : [])].some((name) => seriesMatchKey(name) === key)
+  }
+  const ranIn = (issue: BestOfIssue) => held.has(issue.volumeId) || namedFor(issue.volume)
 
   const stories: BestOfStory[] = []
   const sources: BestOfSource[] = []

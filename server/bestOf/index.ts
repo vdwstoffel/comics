@@ -1,5 +1,6 @@
 import type { BestOf } from './types.js'
 import { spiderMan } from './spiderMan.js'
+import { batman } from './batman.js'
 
 /**
  * Every set of best stories the app knows, one per character ranked. A new one is a
@@ -8,4 +9,5 @@ import { spiderMan } from './spiderMan.js'
  */
 export const BEST_OF: BestOf[] = [
   spiderMan,
+  batman,
 ]

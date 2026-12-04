@@ -1,0 +1,1019 @@
+{
+ "subject": "Batman",
+ "exportName": "batman",
+ "sources": [
+  {
+   "name": "GamesRadar",
+   "url": "https://www.gamesradar.com/comics/dc-comics/best-batman-comics/"
+  },
+  {
+   "name": "Complex",
+   "url": "https://www.complex.com/pop-culture/a/jason-serafino/the-25-best-batman-comics-of-all-time"
+  },
+  {
+   "name": "Rolling Stone",
+   "url": "https://www.rollingstone.com/tv-movies/tv-movie-lists/the-dark-knight-reads-fifteen-essential-batman-graphic-novels-21918/"
+  },
+  {
+   "name": "CBR",
+   "url": "https://www.cbr.com/best-batman-comics-masterpieces-ranked/"
+  },
+  {
+   "name": "Popverse",
+   "url": "https://www.thepopverse.com/comics-best-batman-comic-books-dc-dark-knight-graphic-novels-ogns-gn"
+  },
+  {
+   "name": "DC.com",
+   "url": "https://www.dc.com/blog/2026-09-18/ten-year-triumphs-the-best-batman-stories-by-decade"
+  },
+  {
+   "name": "Screen Rant",
+   "url": "https://screenrant.com/dc-comic-books-batman-bruce-wayne-best-comic-book-storylines-arc-a-death-in-the-family-jason-todd/"
+  },
+  {
+   "name": "Den of Geek",
+   "url": "https://www.denofgeek.com/comics/a-batman-comics-reading-guide/"
+  },
+  {
+   "name": "Comic Book Herald",
+   "url": "https://www.comicbookherald.com/best-batman-comics-graphic-novels/"
+  }
+ ],
+ "stories": [
+  {
+   "name": "The Golden Age",
+   "description": "Millionaire Bruce Wayne has a secret: by night he is the Bat-Man, a mysterious figure who strikes fear into Gotham's criminals. Batman's first year, from his debut to the first issue of his own comic.",
+   "issues": [
+    {
+     "cv": 105764,
+     "series": "Detective Comics",
+     "number": "27"
+    },
+    {
+     "cv": 112055,
+     "series": "Detective Comics",
+     "number": "28"
+    },
+    {
+     "cv": 112059,
+     "series": "Detective Comics",
+     "number": "29"
+    },
+    {
+     "cv": 112062,
+     "series": "Detective Comics",
+     "number": "30"
+    },
+    {
+     "cv": 112063,
+     "series": "Detective Comics",
+     "number": "31"
+    },
+    {
+     "cv": 112064,
+     "series": "Detective Comics",
+     "number": "32"
+    },
+    {
+     "cv": 112065,
+     "series": "Detective Comics",
+     "number": "33"
+    },
+    {
+     "cv": 112066,
+     "series": "Detective Comics",
+     "number": "34"
+    },
+    {
+     "cv": 112067,
+     "series": "Detective Comics",
+     "number": "35"
+    },
+    {
+     "cv": 112068,
+     "series": "Detective Comics",
+     "number": "36"
+    },
+    {
+     "cv": 112069,
+     "series": "Detective Comics",
+     "number": "37"
+    },
+    {
+     "cv": 111907,
+     "series": "Detective Comics",
+     "number": "38"
+    },
+    {
+     "cv": 105811,
+     "series": "Batman",
+     "number": "1"
+    }
+   ]
+  },
+  {
+   "name": "Strange Apparitions",
+   "description": "Bruce Wayne falls for a woman named Silver St. Cloud while a corrupt city councilman sets out to bring Batman down. And the Joker has a new scheme: fish that grin the way he does.",
+   "issues": [
+    {
+     "cv": 112794,
+     "series": "Detective Comics",
+     "number": "469"
+    },
+    {
+     "cv": 112795,
+     "series": "Detective Comics",
+     "number": "470"
+    },
+    {
+     "cv": 112796,
+     "series": "Detective Comics",
+     "number": "471"
+    },
+    {
+     "cv": 112797,
+     "series": "Detective Comics",
+     "number": "472"
+    },
+    {
+     "cv": 112798,
+     "series": "Detective Comics",
+     "number": "473"
+    },
+    {
+     "cv": 112799,
+     "series": "Detective Comics",
+     "number": "474"
+    },
+    {
+     "cv": 112800,
+     "series": "Detective Comics",
+     "number": "475"
+    },
+    {
+     "cv": 112804,
+     "series": "Detective Comics",
+     "number": "476"
+    },
+    {
+     "cv": 112805,
+     "series": "Detective Comics",
+     "number": "478"
+    },
+    {
+     "cv": 112806,
+     "series": "Detective Comics",
+     "number": "479"
+    }
+   ]
+  },
+  {
+   "name": "The Dark Knight Returns",
+   "description": "Ten years after Batman's last case, Bruce Wayne is in his fifties and Gotham is overrun by a gang called the Mutants. He is tired of waiting for the city to save itself.",
+   "issues": [
+    {
+     "cv": 26264,
+     "series": "Batman: The Dark Knight",
+     "number": "1"
+    },
+    {
+     "cv": 26276,
+     "series": "Batman: The Dark Knight",
+     "number": "2"
+    },
+    {
+     "cv": 26282,
+     "series": "Batman: The Dark Knight",
+     "number": "3"
+    },
+    {
+     "cv": 26290,
+     "series": "Batman: The Dark Knight",
+     "number": "4"
+    }
+   ]
+  },
+  {
+   "name": "Year One",
+   "description": "Bruce Wayne comes home to Gotham after years abroad, ready to wage war on crime but not yet sure how. The same week, an honest cop named James Gordon arrives in a city where the police are as crooked as the criminals.",
+   "issues": [
+    {
+     "cv": 27733,
+     "series": "Batman",
+     "number": "404"
+    },
+    {
+     "cv": 27842,
+     "series": "Batman",
+     "number": "405"
+    },
+    {
+     "cv": 27951,
+     "series": "Batman",
+     "number": "406"
+    },
+    {
+     "cv": 28066,
+     "series": "Batman",
+     "number": "407"
+    }
+   ]
+  },
+  {
+   "name": "The Killing Joke",
+   "description": "The Joker has escaped Arkham Asylum again, and this time he wants to prove a point: that one bad day is all it takes to drive a good man mad.",
+   "issues": [
+    {
+     "cv": 119383,
+     "series": "Batman: The Killing Joke",
+     "number": "1"
+    }
+   ]
+  },
+  {
+   "name": "The Cult",
+   "description": "A holy man called Deacon Blackfire is building an army in the sewers beneath Gotham, and his followers are taking the city back by force. Batman goes underground to stop him.",
+   "issues": [
+    {
+     "cv": 28995,
+     "series": "Batman: The Cult",
+     "number": "1"
+    },
+    {
+     "cv": 29013,
+     "series": "Batman: The Cult",
+     "number": "2"
+    },
+    {
+     "cv": 29023,
+     "series": "Batman: The Cult",
+     "number": "3"
+    },
+    {
+     "cv": 29028,
+     "series": "Batman: The Cult",
+     "number": "4"
+    }
+   ]
+  },
+  {
+   "name": "A Death in the Family",
+   "description": "Jason Todd, the second Robin, is reckless and angry, and he has just learned that the mother he never knew may still be alive. His search for her leads him across the world, and into the Joker's path.",
+   "issues": [
+    {
+     "cv": 30377,
+     "series": "Batman",
+     "number": "426"
+    },
+    {
+     "cv": 30478,
+     "series": "Batman",
+     "number": "427"
+    },
+    {
+     "cv": 30541,
+     "series": "Batman",
+     "number": "428"
+    },
+    {
+     "cv": 30725,
+     "series": "Batman",
+     "number": "429"
+    }
+   ]
+  },
+  {
+   "name": "Arkham Asylum: A Serious House on Serious Earth",
+   "description": "On April Fools' Day the inmates take over Arkham Asylum and make one demand: Batman must come inside. The Joker wants to show him that he belongs there with them.",
+   "issues": [
+    {
+     "cv": 1045156,
+     "series": "Arkham Asylum",
+     "number": "1"
+    }
+   ]
+  },
+  {
+   "name": "Gotham by Gaslight",
+   "description": "In 1889 Jack the Ripper has come to Gotham City, and the only one hunting him is a masked vigilante dressed as a bat. The first Elseworlds tale, with a Victorian Batman.",
+   "issues": [
+    {
+     "cv": 124252,
+     "series": "Gotham by Gaslight",
+     "number": "1"
+    }
+   ]
+  },
+  {
+   "name": "Knightfall",
+   "description": "Bane has studied Batman for years, and now he breaks open Arkham Asylum and lets Gotham's worst loose on the city all at once. Batman has to catch them all, one exhausting night after another.",
+   "issues": [
+    {
+     "cv": 37172,
+     "series": "Batman",
+     "number": "492"
+    },
+    {
+     "cv": 105926,
+     "series": "Detective Comics",
+     "number": "659"
+    },
+    {
+     "cv": 37273,
+     "series": "Batman",
+     "number": "493"
+    },
+    {
+     "cv": 108471,
+     "series": "Detective Comics",
+     "number": "660"
+    },
+    {
+     "cv": 37305,
+     "series": "Batman",
+     "number": "494"
+    },
+    {
+     "cv": 108494,
+     "series": "Detective Comics",
+     "number": "661"
+    },
+    {
+     "cv": 37419,
+     "series": "Batman",
+     "number": "495"
+    },
+    {
+     "cv": 108495,
+     "series": "Detective Comics",
+     "number": "662"
+    },
+    {
+     "cv": 37457,
+     "series": "Batman",
+     "number": "496"
+    },
+    {
+     "cv": 108496,
+     "series": "Detective Comics",
+     "number": "663"
+    },
+    {
+     "cv": 37566,
+     "series": "Batman",
+     "number": "497"
+    },
+    {
+     "cv": 108497,
+     "series": "Detective Comics",
+     "number": "664"
+    },
+    {
+     "cv": 107456,
+     "series": "Showcase '93",
+     "number": "7"
+    },
+    {
+     "cv": 107494,
+     "series": "Showcase '93",
+     "number": "8"
+    },
+    {
+     "cv": 37599,
+     "series": "Batman",
+     "number": "498"
+    },
+    {
+     "cv": 37711,
+     "series": "Batman: Shadow of the Bat",
+     "number": "16"
+    },
+    {
+     "cv": 37850,
+     "series": "Batman: Shadow of the Bat",
+     "number": "17"
+    },
+    {
+     "cv": 37854,
+     "series": "Batman: Shadow of the Bat",
+     "number": "18"
+    },
+    {
+     "cv": 108498,
+     "series": "Detective Comics",
+     "number": "665"
+    },
+    {
+     "cv": 37735,
+     "series": "Batman",
+     "number": "499"
+    },
+    {
+     "cv": 108499,
+     "series": "Detective Comics",
+     "number": "666"
+    },
+    {
+     "cv": 37881,
+     "series": "Batman",
+     "number": "500"
+    }
+   ]
+  },
+  {
+   "name": "Batman Black and White",
+   "description": "Short Batman stories drawn in black and white by some of comics' greatest writers and artists, each one eight pages long.",
+   "issues": [
+    {
+     "cv": 42460,
+     "series": "Batman Black and White",
+     "number": "1"
+    },
+    {
+     "cv": 42570,
+     "series": "Batman Black and White",
+     "number": "2"
+    },
+    {
+     "cv": 42668,
+     "series": "Batman Black and White",
+     "number": "3"
+    },
+    {
+     "cv": 42768,
+     "series": "Batman Black and White",
+     "number": "4"
+    }
+   ]
+  },
+  {
+   "name": "The Long Halloween",
+   "description": "In Batman's early years the Falcone crime family still runs Gotham, and Batman, Captain Gordon and District Attorney Harvey Dent have sworn to bring it down. Then someone starts killing on holidays, once a month, and no one knows who.",
+   "issues": [
+    {
+     "cv": 48827,
+     "series": "Batman: The Long Halloween",
+     "number": "1"
+    },
+    {
+     "cv": 48828,
+     "series": "Batman: The Long Halloween",
+     "number": "2"
+    },
+    {
+     "cv": 48829,
+     "series": "Batman: The Long Halloween",
+     "number": "3"
+    },
+    {
+     "cv": 48830,
+     "series": "Batman: The Long Halloween",
+     "number": "4"
+    },
+    {
+     "cv": 48831,
+     "series": "Batman: The Long Halloween",
+     "number": "5"
+    },
+    {
+     "cv": 48832,
+     "series": "Batman: The Long Halloween",
+     "number": "6"
+    },
+    {
+     "cv": 48833,
+     "series": "Batman: The Long Halloween",
+     "number": "7"
+    },
+    {
+     "cv": 48834,
+     "series": "Batman: The Long Halloween",
+     "number": "8"
+    },
+    {
+     "cv": 48835,
+     "series": "Batman: The Long Halloween",
+     "number": "9"
+    },
+    {
+     "cv": 48836,
+     "series": "Batman: The Long Halloween",
+     "number": "10"
+    },
+    {
+     "cv": 48837,
+     "series": "Batman: The Long Halloween",
+     "number": "11"
+    },
+    {
+     "cv": 48838,
+     "series": "Batman: The Long Halloween",
+     "number": "12"
+    },
+    {
+     "cv": 48839,
+     "series": "Batman: The Long Halloween",
+     "number": "13"
+    }
+   ]
+  },
+  {
+   "name": "Dark Victory",
+   "description": "A year after the Holiday killings, Gotham's old crime families are losing ground to its costumed freaks, and a new killer is hanging police officers. Batman is about to learn he cannot do this alone.",
+   "issues": [
+    {
+     "cv": 106658,
+     "series": "Batman: Dark Victory",
+     "number": "0"
+    },
+    {
+     "cv": 106655,
+     "series": "Batman: Dark Victory",
+     "number": "1"
+    },
+    {
+     "cv": 46207,
+     "series": "Batman: Dark Victory",
+     "number": "2"
+    },
+    {
+     "cv": 46254,
+     "series": "Batman: Dark Victory",
+     "number": "3"
+    },
+    {
+     "cv": 106656,
+     "series": "Batman: Dark Victory",
+     "number": "4"
+    },
+    {
+     "cv": 106659,
+     "series": "Batman: Dark Victory",
+     "number": "5"
+    },
+    {
+     "cv": 106660,
+     "series": "Batman: Dark Victory",
+     "number": "6"
+    },
+    {
+     "cv": 106661,
+     "series": "Batman: Dark Victory",
+     "number": "7"
+    },
+    {
+     "cv": 106662,
+     "series": "Batman: Dark Victory",
+     "number": "8"
+    },
+    {
+     "cv": 106663,
+     "series": "Batman: Dark Victory",
+     "number": "9"
+    },
+    {
+     "cv": 106664,
+     "series": "Batman: Dark Victory",
+     "number": "10"
+    },
+    {
+     "cv": 106665,
+     "series": "Batman: Dark Victory",
+     "number": "11"
+    },
+    {
+     "cv": 106666,
+     "series": "Batman: Dark Victory",
+     "number": "12"
+    },
+    {
+     "cv": 106667,
+     "series": "Batman: Dark Victory",
+     "number": "13"
+    }
+   ]
+  },
+  {
+   "name": "JLA: Tower of Babel",
+   "description": "Ra's al Ghul has found Batman's secret files: the plans Batman drew up to stop each of his friends in the Justice League, should they ever go bad. Now Ra's is using them.",
+   "issues": [
+    {
+     "cv": 46384,
+     "series": "JLA",
+     "number": "43"
+    },
+    {
+     "cv": 46399,
+     "series": "JLA",
+     "number": "44"
+    },
+    {
+     "cv": 46417,
+     "series": "JLA",
+     "number": "45"
+    },
+    {
+     "cv": 83095,
+     "series": "JLA",
+     "number": "46"
+    }
+   ]
+  },
+  {
+   "name": "Batman: Ego",
+   "description": "After a night that ends in a man's death, Bruce Wayne comes face to face with the Batman inside his own mind, and has to answer for what he has made himself.",
+   "issues": [
+    {
+     "cv": 123427,
+     "series": "Batman: Ego",
+     "number": "1"
+    }
+   ]
+  },
+  {
+   "name": "Hush",
+   "description": "A man wrapped in bandages is turning Batman's enemies and allies against him, and he seems to know everything about Bruce Wayne. Batman has to learn who Hush is before he takes everything apart.",
+   "issues": [
+    {
+     "cv": 124939,
+     "series": "Batman",
+     "number": "608"
+    },
+    {
+     "cv": 124980,
+     "series": "Batman",
+     "number": "609"
+    },
+    {
+     "cv": 125046,
+     "series": "Batman",
+     "number": "610"
+    },
+    {
+     "cv": 125134,
+     "series": "Batman",
+     "number": "611"
+    },
+    {
+     "cv": 125222,
+     "series": "Batman",
+     "number": "612"
+    },
+    {
+     "cv": 121730,
+     "series": "Batman",
+     "number": "613"
+    },
+    {
+     "cv": 121729,
+     "series": "Batman",
+     "number": "614"
+    },
+    {
+     "cv": 125291,
+     "series": "Batman",
+     "number": "615"
+    },
+    {
+     "cv": 91385,
+     "series": "Batman",
+     "number": "616"
+    },
+    {
+     "cv": 91386,
+     "series": "Batman",
+     "number": "617"
+    },
+    {
+     "cv": 91387,
+     "series": "Batman",
+     "number": "618"
+    },
+    {
+     "cv": 91388,
+     "series": "Batman",
+     "number": "619"
+    }
+   ]
+  },
+  {
+   "name": "Gotham Central: Jokers and Madmen",
+   "description": "The detectives of Gotham's Major Crimes Unit work the cases no one else wants, in a city where the Batman is always somewhere in the shadows. This stretch of their story sets them against the Joker and other madmen.",
+   "issues": [
+    {
+     "cv": 98320,
+     "series": "Gotham Central",
+     "number": "11"
+    },
+    {
+     "cv": 98321,
+     "series": "Gotham Central",
+     "number": "12"
+    },
+    {
+     "cv": 98322,
+     "series": "Gotham Central",
+     "number": "13"
+    },
+    {
+     "cv": 98323,
+     "series": "Gotham Central",
+     "number": "14"
+    },
+    {
+     "cv": 98324,
+     "series": "Gotham Central",
+     "number": "15"
+    },
+    {
+     "cv": 98325,
+     "series": "Gotham Central",
+     "number": "16"
+    },
+    {
+     "cv": 98326,
+     "series": "Gotham Central",
+     "number": "17"
+    },
+    {
+     "cv": 98327,
+     "series": "Gotham Central",
+     "number": "18"
+    },
+    {
+     "cv": 98328,
+     "series": "Gotham Central",
+     "number": "19"
+    },
+    {
+     "cv": 98329,
+     "series": "Gotham Central",
+     "number": "20"
+    },
+    {
+     "cv": 98330,
+     "series": "Gotham Central",
+     "number": "21"
+    },
+    {
+     "cv": 98331,
+     "series": "Gotham Central",
+     "number": "22"
+    }
+   ]
+  },
+  {
+   "name": "The Man Who Laughs",
+   "description": "Batman has been at it only a short while when a new killer appears, announcing each murder in advance and leaving his victims with a smile. It is his first meeting with the Joker.",
+   "issues": [
+    {
+     "cv": 132956,
+     "series": "Batman: The Man Who Laughs",
+     "number": "1"
+    }
+   ]
+  },
+  {
+   "name": "Batman: Year 100",
+   "description": "In 2039 Gotham is a police state, and the Batman is an urban legend no one has seen in a hundred years. Then a man in a bat costume turns up, and the federal government wants him gone.",
+   "issues": [
+    {
+     "cv": 112507,
+     "series": "Batman: Year 100",
+     "number": "1"
+    },
+    {
+     "cv": 114543,
+     "series": "Batman: Year 100",
+     "number": "2"
+    },
+    {
+     "cv": 125435,
+     "series": "Batman: Year 100",
+     "number": "3"
+    },
+    {
+     "cv": 114544,
+     "series": "Batman: Year 100",
+     "number": "4"
+    }
+   ]
+  },
+  {
+   "name": "Batman and Son",
+   "description": "Bruce Wayne is finally taking a break when Talia al Ghul reappears with a surprise: a ten-year-old boy named Damian, trained by the League of Assassins, who is Bruce's son.",
+   "issues": [
+    {
+     "cv": 114075,
+     "series": "Batman",
+     "number": "655"
+    },
+    {
+     "cv": 114059,
+     "series": "Batman",
+     "number": "656"
+    },
+    {
+     "cv": 121734,
+     "series": "Batman",
+     "number": "657"
+    },
+    {
+     "cv": 108509,
+     "series": "Batman",
+     "number": "658"
+    }
+   ]
+  },
+  {
+   "name": "Batman R.I.P.",
+   "description": "A mysterious group called the Black Glove has been planning Batman's destruction for years, and their plan is finally coming together. Batman has to find out how far ahead of him they are.",
+   "issues": [
+    {
+     "cv": 130247,
+     "series": "Batman",
+     "number": "676"
+    },
+    {
+     "cv": 131010,
+     "series": "Batman",
+     "number": "677"
+    },
+    {
+     "cv": 132216,
+     "series": "Batman",
+     "number": "678"
+    },
+    {
+     "cv": 135457,
+     "series": "Batman",
+     "number": "679"
+    },
+    {
+     "cv": 139676,
+     "series": "Batman",
+     "number": "680"
+    },
+    {
+     "cv": 143147,
+     "series": "Batman",
+     "number": "681"
+    }
+   ]
+  },
+  {
+   "name": "Whatever Happened to the Caped Crusader?",
+   "description": "Batman is dead, and his friends and enemies have gathered at his wake to tell how he died, though no two of them remember it the same way.",
+   "issues": [
+    {
+     "cv": 151795,
+     "series": "Batman",
+     "number": "686"
+    },
+    {
+     "cv": 155784,
+     "series": "Detective Comics",
+     "number": "853"
+    }
+   ]
+  },
+  {
+   "name": "Batman Reborn",
+   "description": "Bruce Wayne is gone, and Dick Grayson, the first Robin, has taken up the cowl with Damian Wayne as his Robin. Gotham's new Dynamic Duo face a strange new gang of villains.",
+   "issues": [
+    {
+     "cv": 159130,
+     "series": "Batman and Robin",
+     "number": "1"
+    },
+    {
+     "cv": 162603,
+     "series": "Batman and Robin",
+     "number": "2"
+    },
+    {
+     "cv": 168407,
+     "series": "Batman and Robin",
+     "number": "3"
+    },
+    {
+     "cv": 171379,
+     "series": "Batman and Robin",
+     "number": "4"
+    },
+    {
+     "cv": 175094,
+     "series": "Batman and Robin",
+     "number": "5"
+    },
+    {
+     "cv": 182574,
+     "series": "Batman and Robin",
+     "number": "6"
+    }
+   ]
+  },
+  {
+   "name": "The Black Mirror",
+   "description": "Dick Grayson is Gotham's Batman now, and the city has never felt darker to him. Someone is auctioning off souvenirs of Gotham's worst crimes, and the trail leads close to Commissioner Gordon.",
+   "issues": [
+    {
+     "cv": 246411,
+     "series": "Detective Comics",
+     "number": "871"
+    },
+    {
+     "cv": 252621,
+     "series": "Detective Comics",
+     "number": "872"
+    },
+    {
+     "cv": 259072,
+     "series": "Detective Comics",
+     "number": "873"
+    },
+    {
+     "cv": 263707,
+     "series": "Detective Comics",
+     "number": "874"
+    },
+    {
+     "cv": 267103,
+     "series": "Detective Comics",
+     "number": "875"
+    },
+    {
+     "cv": 268975,
+     "series": "Detective Comics",
+     "number": "876"
+    },
+    {
+     "cv": 271354,
+     "series": "Detective Comics",
+     "number": "877"
+    },
+    {
+     "cv": 276560,
+     "series": "Detective Comics",
+     "number": "878"
+    },
+    {
+     "cv": 278454,
+     "series": "Detective Comics",
+     "number": "879"
+    },
+    {
+     "cv": 281529,
+     "series": "Detective Comics",
+     "number": "880"
+    },
+    {
+     "cv": 285157,
+     "series": "Detective Comics",
+     "number": "881"
+    }
+   ]
+  },
+  {
+   "name": "The Court of Owls",
+   "description": "Bruce Wayne thinks he knows every secret Gotham has, until an old nursery rhyme about a secret society of owls turns out to be true. And the Court of Owls has been waiting for him.",
+   "issues": [
+    {
+     "cv": 293259,
+     "series": "Batman",
+     "number": "1"
+    },
+    {
+     "cv": 297219,
+     "series": "Batman",
+     "number": "2"
+    },
+    {
+     "cv": 302527,
+     "series": "Batman",
+     "number": "3"
+    },
+    {
+     "cv": 307443,
+     "series": "Batman",
+     "number": "4"
+    },
+    {
+     "cv": 311661,
+     "series": "Batman",
+     "number": "5"
+    },
+    {
+     "cv": 315632,
+     "series": "Batman",
+     "number": "6"
+    },
+    {
+     "cv": 322739,
+     "series": "Batman",
+     "number": "7"
+    }
+   ]
+  }
+ ]
+}

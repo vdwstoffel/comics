@@ -40,6 +40,12 @@ const { BEST } = vi.hoisted(() => ({ BEST: {
       ],
     },
     {
+      name: 'Spider-Man: Blue',
+      issues: [
+        { cv: 7001, volume: 'Spider-Man: Blue', volumeId: 9376, number: '1', coverDate: '2002-07-01' },
+      ],
+    },
+    {
       name: 'The Wedding!',
       issues: [
         { cv: 2121, volume: 'The Amazing Spider-Man Annual', volumeId: 2189, number: '21', coverDate: '1987-09-01' },
@@ -134,6 +140,17 @@ test('a story shows on every series it ran in, and on no other', async () => {
     expect(await names(t, 'Web of Spider-Man')).toEqual(["Kraven's Last Hunt"])
     expect(await names(t, 'Peter Parker, the Spectacular Spider-Man')).toEqual(['The Death of Jean DeWolff'])
     expect(await names(t, 'The Amazing Spider-Man')).not.toContain('The Death of Jean DeWolff')
+  } finally { await t.cleanup() }
+})
+
+// A mini named for its character is filed with that character, so it is offered there -
+// on a page that need hold nothing of it - and not on a different title's page.
+test("a mini named for a character shows on that character's page", async () => {
+  const t = await setup()
+  try {
+    expect(await names(t, 'Spider-Man')).toEqual(['Spider-Man: Blue'])
+    expect(await names(t, 'Spider-Man: Blue')).toEqual(['Spider-Man: Blue'])
+    expect(await names(t, 'The Amazing Spider-Man')).not.toContain('Spider-Man: Blue')
   } finally { await t.cleanup() }
 })
 
