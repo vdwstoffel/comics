@@ -287,3 +287,55 @@ test('the search box is not one of the tabs', async () => {
   await searchBox()
   expect(screen.queryByRole('link', { current: 'page' })).toBeNull()
 })
+
+// --- the phone header ------------------------------------------------------
+// Below 760px the header has no room for the box and the three links, so they sit behind
+// a search button and a menu. jsdom applies no media queries: these test the controls, and
+// styles.css decides which width shows them.
+
+test('the phone menu holds Settings, Get comics and Upload', async () => {
+  renderAt('/')
+  fireEvent.click(await screen.findByRole('button', { name: 'Menu' }))
+  const menu = screen.getByRole('navigation', { name: 'Menu' })
+  expect(within(menu).getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
+  expect(within(menu).getByRole('link', { name: 'Get comics' })).toHaveAttribute('href', '/search')
+  expect(within(menu).getByRole('link', { name: '+ Upload' })).toHaveAttribute('href', '/upload')
+})
+
+test('the phone menu stays shut until asked for, and shuts once you pick from it', async () => {
+  renderAt('/')
+  const button = await screen.findByRole('button', { name: 'Menu' })
+  expect(button).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByRole('navigation', { name: 'Menu' })).toBeNull()
+  fireEvent.click(button)
+  expect(button).toHaveAttribute('aria-expanded', 'true')
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Menu' })).getByRole('link', { name: 'Settings' }))
+  await waitFor(() => expect(screen.queryByRole('navigation', { name: 'Menu' })).toBeNull())
+  expect(where()).toBe('/settings/comic-vine')
+})
+
+test('the phone menu shuts on Escape', async () => {
+  renderAt('/')
+  fireEvent.click(await screen.findByRole('button', { name: 'Menu' }))
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('navigation', { name: 'Menu' })).toBeNull()
+})
+
+test('the phone search button opens the box and puts you in it', async () => {
+  const { container } = renderAt('/')
+  const header = container.querySelector('.app-header') as HTMLElement
+  expect(header).not.toHaveClass('app-header--searching')
+  fireEvent.click(await screen.findByRole('button', { name: 'Open search' }))
+  expect(header).toHaveClass('app-header--searching')
+  expect(await searchBox()).toHaveFocus()
+  fireEvent.click(screen.getByRole('button', { name: 'Close search' }))
+  expect(header).not.toHaveClass('app-header--searching')
+})
+
+// The results page has no box of its own, so on a phone the header's arrives open: it is
+// the only place to see or change what you searched for.
+test('on the results page the phone box is already open', async () => {
+  const { container } = renderAt('/library/search?q=knull')
+  expect(await searchBox()).toHaveValue('knull')
+  expect(container.querySelector('.app-header')).toHaveClass('app-header--searching')
+})

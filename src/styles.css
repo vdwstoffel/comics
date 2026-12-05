@@ -287,25 +287,124 @@ img {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-/* Tabs, a 120px box, four links and padding come to roughly 700px, so below 760px the
-   header cannot fit on one row and it is a fixed 56px that cannot wrap. The row scrolls
-   sideways inside the header instead: nothing is hidden or squashed, and the page itself
-   never overflows. Padding and gaps tighten first to put off the scrolling as long as
-   they can. */
+/* The phone's stand-ins for the box and the nav: a search button and a menu. Hidden
+   until the 760px rule below, where they take over. */
+.app-header__compact {
+  display: none;
+  position: relative;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* 44px: a real target for a thumb, though the glyph inside is 20. */
+.app-header__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+  /* Android paints a blue box over a tapped control; the hover state already answers. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-header__icon:hover,
+.app-header__icon[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--elevated);
+}
+
+/* The nav folded up: the same three links, stacked, in the same words. Right-aligned under
+   the button that opened it, so it never runs off the edge of the screen. */
+.app-header__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.app-header__menu-item {
+  padding: 12px 14px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.9375rem;
+}
+
+.app-header__menu-item:hover {
+  background: var(--elevated);
+}
+
+.app-header__menu-item--upload {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Tabs, a 120px box, three links and padding come to roughly 700px, so below 760px the
+   header cannot fit on one row, and it is a fixed 56px that cannot wrap. It used to scroll
+   sideways here, which on a phone hid half of it with nothing to say so. Instead the box
+   and the links fold behind two buttons: the tabs and both buttons fit a 320px screen.
+   Searching swaps the tabs out for the box, full width, with a button to close it. */
 @media (max-width: 760px) {
   .app-header__inner {
-    padding: 0 12px;
-    overflow-x: auto;
-    scrollbar-width: none;
+    padding: 0 6px 0 12px;
   }
   .app-header__tabs {
-    gap: 14px;
+    gap: 16px;
   }
-  .app-header__search {
-    margin-right: 14px;
+  /* Scoped to .app-header because the base rule for the nav comes later in this file and
+     would otherwise win at equal weight. */
+  .app-header .app-header__search,
+  .app-header .app-header__nav,
+  .app-header .app-header__search-close {
+    display: none;
   }
-  .app-header__nav {
-    gap: 10px;
+  .app-header .app-header__compact {
+    display: flex;
+  }
+
+  .app-header--searching .app-header__tabs,
+  .app-header--searching .app-header__search-open,
+  .app-header--searching .app-header__menu-button {
+    display: none;
+  }
+  .app-header.app-header--searching .app-header__search {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+  }
+  .app-header.app-header--searching .app-header__search-close {
+    display: inline-flex;
+  }
+  .app-header--searching .app-header__compact {
+    margin-left: 4px;
+  }
+}
+
+/* iOS zooms the whole page in when a field under 16px takes focus, and leaves it zoomed:
+   the page then scrolls sideways until you pinch it back. Every field is 16px on a phone,
+   whatever size its own rule gives it - hence !important, which outranks those rules
+   without having to name each one. */
+@media (max-width: 760px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
 
@@ -327,6 +426,14 @@ img {
   max-width: 1200px;
   margin: 0 auto;
   padding: 36px 24px;
+}
+
+/* A phone has no width to spare for a desktop margin. 16px, the same as the library's
+   own content takes at this width, so the two shells line up. */
+@media (max-width: 640px) {
+  .page-container {
+    padding: 24px 16px;
+  }
 }
 
 /* ============================================================
@@ -547,8 +654,9 @@ img {
   margin-bottom: 8px;
 }
 
-/* Narrow: the sidebar becomes a row above the pane, scrolled sideways if the four
-   sections do not fit, rather than a column squeezing the fields beside it. */
+/* Narrow: the sidebar becomes a row above the pane, rather than a column squeezing the
+   fields beside it. The sections wrap onto a second line when they do not fit: on a phone
+   a sideways-scrolling strip hides half of them, and nothing says there is more. */
 @media (max-width: 760px) {
   .settings-page {
     grid-template-columns: minmax(0, 1fr);
@@ -558,8 +666,8 @@ img {
   .settings-nav {
     position: static;
     flex-direction: row;
+    flex-wrap: wrap;
     gap: 6px;
-    overflow-x: auto;
     padding-bottom: 4px;
     border-bottom: 1px solid var(--border);
   }
@@ -610,6 +718,23 @@ img {
   font: inherit;
   line-height: 1.5;
   resize: vertical;
+}
+
+/* A min-width beats max-width, so 22rem pushed the page 16px past a 360px screen. On a
+   phone the field takes what the row has left instead: beside Save if they fit, the whole
+   row if not. Not min(22rem, 100%) on the base rule: the label sizes itself to the field,
+   so that 100% resolves against the field's own width and shrank it on desktop too. */
+@media (max-width: 760px) {
+  .settings__field {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+
+  .settings__field input,
+  .settings__field textarea {
+    min-width: 0;
+    width: 100%;
+  }
 }
 
 .settings__concurrency,
@@ -949,6 +1074,16 @@ img {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
   gap: 24px;
+}
+
+/* Two 168px covers and a 24px gap need 360px, and a phone's page has about 330 after its
+   margins, so the grid fell to one cover filling the screen per row. Smaller here, so a
+   phone held upright takes two to a row, as the reading list's groups already did. */
+@media (max-width: 640px) {
+  .tile-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 20px 14px;
+  }
 }
 
 /* A missing issue and the one action that can fill it. The wrapper takes the grid cell
@@ -1981,6 +2116,19 @@ textarea.input:hover:not(:focus) {
   max-width: 480px;
 }
 
+/* The page, the wrap and the card each padded a phone's width away - 72px a side, which
+   left the form 216px of a 360px screen and cut the file picker's label short. There the
+   page's own margin stands in for the wrap's, and the card keeps enough to read as a card. */
+@media (max-width: 640px) {
+  .upload-wrap {
+    padding: 8px 0;
+  }
+
+  .upload-card {
+    padding: 22px 18px;
+  }
+}
+
 .upload-card h1 {
   font-size: 1.5rem;
   font-weight: 700;
@@ -2169,11 +2317,67 @@ textarea.input:hover:not(:focus) {
   background: var(--elevated);
 }
 
-/* Narrow screens: stack rail above content */
+/* The bar a phone folds the rail to; see LibraryRail. Above 640px the rail is a column
+   beside the shelf with room for every row, so there is nothing to fold. */
+.library-rail__toggle {
+  display: none;
+}
+
+/* Narrow screens: stack rail above content, folded to its bar until asked */
 @media (max-width: 640px) {
   .library-shell {
     flex-direction: column;
     height: auto;
+  }
+
+  .library-rail__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    background: none;
+    border: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .library-rail__summary {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .library-rail__toggle-label {
+    flex-shrink: 0;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .library-rail__caret {
+    display: inline-block;
+    transition: transform 0.15s;
+  }
+
+  .library-rail__toggle[aria-expanded='true'] .library-rail__caret {
+    transform: rotate(180deg);
+  }
+
+  .library-rail__body {
+    display: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .library-rail__body--open {
+    display: block;
   }
 
   .library-rail {
@@ -2437,14 +2641,6 @@ textarea.input:hover:not(:focus) {
   margin-top: 16px;
 }
 
-@media (max-width: 560px) {
-  .search-comics__row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-}
-
 .search-comics__meta {
   display: flex;
   align-items: center;
@@ -2457,6 +2653,40 @@ textarea.input:hover:not(:focus) {
   flex-shrink: 0;
   padding: 4px 12px;
   font-size: 0.8125rem;
+}
+
+/* A phone: Download sits at the end of the title's line, and the number, year and
+   publisher take the line under it. The title is the one thing that gives way - it wraps
+   beside the button - so Download keeps its place at any width or text size.
+   It used to turn into a column, where the meta's auto margin, meant to push it right
+   along the row, pushed it alone to the right edge and left Download on the left: a
+   zigzag over three lines. Meta and Download sharing a line was tried next, and needed
+   278px of a 284px row: text 10% larger, or a wider font than the one it was measured
+   with, put Download back on a line of its own. After the meta and download rules, so it
+   outranks them. */
+@media (max-width: 560px) {
+  .search-comics__row {
+    gap: 4px 12px;
+  }
+
+  .search-comics__link {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .search-comics__download {
+    order: 1;
+  }
+
+  .search-comics__meta {
+    order: 2;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .search-comics__link-error {
+    order: 3;
+  }
 }
 
 /* Its own line under the row it belongs to, so a failure never reflows the results. */
@@ -3390,6 +3620,24 @@ textarea.input:hover:not(:focus) {
   width: 160px;
 }
 
+/* Two 160px volumes and their gap need 340px, and a phone's panel has under 300 inside its
+   padding, so it fell to one volume a row beside an empty half. There the panel spans the
+   column it opens in and each volume takes half of it - two a row, as on the shelf. */
+@media (max-width: 640px) {
+  .series-tile__panel {
+    width: var(--panel-max, 88vw);
+    padding: 14px;
+  }
+
+  .series-tile__volumes {
+    gap: 18px 14px;
+  }
+
+  .series-tile__volumes .volume-tile {
+    width: calc((100% - 14px) / 2);
+  }
+}
+
 /* The one control on the shelf itself — every other filter lives in the rail, and this
    one is about how the shelf is gathered rather than about what is on it. */
 .shelf-toggle {
@@ -4228,6 +4476,22 @@ textarea.input:hover:not(:focus) {
     max-height: 42dvh;
   }
 
+  /* A peek is as wide as its caption, and a run's issue titles can be long: with the cover
+     this small, one title was 300px wide and pushed the next peek past the edge of the
+     screen. Here the caption keeps to its cover's width, in two lines at most. */
+  .issue-carousel__peek {
+    width: min-content;
+  }
+
+  .issue-carousel__peek-label {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
   .issue-detail__summary--clamped {
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -4557,10 +4821,16 @@ textarea.input:hover:not(:focus) {
   margin-bottom: 10px;
 }
 
+/* Wraps when a row has no room: a long phase name beside the badge, the count, a 140px
+   bar and "N read" came to more than the column on a tablet held upright, and the row ran
+   past the edge. The trailing items drop to a second line instead; a row that fits is
+   drawn exactly as before. */
 .list-phase__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  row-gap: 4px;
   width: 100%;
   padding: 12px 16px;
   background: none;
@@ -5304,6 +5574,8 @@ textarea.input:hover:not(:focus) {
    Grouped by volume rather than listed flat: a file under the wrong heading reads as
    wrong at a glance, where a wrong number in a list of forty does not. */
 .bulk-wrap { max-width: 1000px; margin: 0 auto; padding: 1rem; }
+/* The page already has a phone's margin; a second one only narrows the rows. */
+@media (max-width: 640px) { .bulk-wrap { padding: 0; } }
 .bulk-intro { color: var(--muted, #888); margin-bottom: 1rem; }
 .bulk-counts { font-weight: 600; margin: 0.5rem 0; }
 .bulk-warn {

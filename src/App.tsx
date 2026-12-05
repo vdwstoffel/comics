@@ -1,6 +1,7 @@
 import { Routes, Route, Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import type { FormEvent, ReactNode, RefObject } from 'react'
 import Library from './pages/Library'
 import Series from './pages/Series'
 import SeriesAnnuals from './pages/SeriesAnnuals'
@@ -66,7 +67,7 @@ function Tabs() {
  * This is not the search that looks outward at what could be downloaded; that one is the
  * Get comics link, and it is why that link no longer says Search.
  */
-function LibrarySearchBox() {
+function LibrarySearchBox({ inputRef }: { inputRef?: RefObject<HTMLInputElement | null> }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
@@ -113,6 +114,7 @@ function LibrarySearchBox() {
   return (
     <form role="search" className="app-header__search" onSubmit={submit}>
       <input
+        ref={inputRef}
         type="search"
         className="app-header__search-input"
         aria-label="Search your library"
@@ -124,16 +126,74 @@ function LibrarySearchBox() {
   )
 }
 
+const SearchIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+)
+
+const MenuIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+)
+
+const CloseIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <path d="M6 6l12 12M18 6 6 18" />
+  </svg>
+)
+
 // Remounts when you move between Layout and LibraryLayout; see LibrarySearchBox.
 function Header() {
+  const { pathname } = useLocation()
+  const onResults = pathname === '/library/search'
+  // A phone's header has room for the tabs and two buttons, not for the box and the three
+  // links as well: the box opens over the tabs, the links drop down from a menu. These two
+  // only matter below 760px; styles.css hides their buttons above it, where nothing is
+  // folded away. The results page has no box of its own, so there the box arrives open.
+  const [searchOpen, setSearchOpen] = useState(onResults)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [lastPath, setLastPath] = useState(pathname)
+  if (lastPath !== pathname) {
+    setLastPath(pathname)
+    setSearchOpen(onResults)
+    setMenuOpen(false)
+  }
+  const searchInput = useRef<HTMLInputElement>(null)
+  const menuRoot = useRef<HTMLDivElement>(null)
+  const menuId = useId()
+
+  // The menu closes on a tap anywhere else, and on Escape.
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const away = (e: PointerEvent) => { if (!menuRoot.current?.contains(e.target as Node)) setMenuOpen(false) }
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
+    document.addEventListener('pointerdown', away)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [menuOpen])
+
+  const openSearch = () => {
+    // Rendered before focusing, because the box is display: none until the header says
+    // it is searching. Synchronously, because iOS raises the keyboard only for a focus
+    // made inside the tap itself.
+    flushSync(() => { setSearchOpen(true); setMenuOpen(false) })
+    searchInput.current?.focus()
+  }
+
   return (
-    <header className="app-header">
+    <header className={`app-header${searchOpen ? ' app-header--searching' : ''}`}>
       <div className="app-header__inner">
         <Tabs />
         {/* Neither a tab nor a utility link: it is not a place to browse, and it is a form
             rather than a destination. Its own group keeps the tabs peers and the right-hand
             side links. */}
-        <LibrarySearchBox />
+        <LibrarySearchBox inputRef={searchInput} />
         <nav className="app-header__nav">
           {/* Downloads had its own link here, because the download bar - the only other way
               in - appears only once something is already downloading. The queue lives under
@@ -143,6 +203,36 @@ function Header() {
           <Link to="/search" className="app-header__link">Get comics</Link>
           <Link to="/upload" className="app-header__upload">+ Upload</Link>
         </nav>
+        {/* The phone's stand-ins for the box and the nav above. Links to the same places,
+            in the same words, so the menu reads as the nav folded up rather than a second
+            set of destinations. */}
+        <div className="app-header__compact" ref={menuRoot}>
+          <button type="button" className="app-header__icon app-header__search-open" aria-label="Open search" onClick={openSearch}>
+            <SearchIcon />
+          </button>
+          <button type="button" className="app-header__icon app-header__search-close" aria-label="Close search" onClick={() => setSearchOpen(false)}>
+            <CloseIcon />
+          </button>
+          <button
+            type="button"
+            className="app-header__icon app-header__menu-button"
+            aria-label="Menu"
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <MenuIcon />
+          </button>
+          {menuOpen && (
+            // Each link shuts the menu itself, as well as the change of page doing it: a
+            // link to the page you are already on changes nothing.
+            <nav className="app-header__menu" id={menuId} aria-label="Menu">
+              <Link to="/settings" className="app-header__menu-item" onClick={() => setMenuOpen(false)}>Settings</Link>
+              <Link to="/search" className="app-header__menu-item" onClick={() => setMenuOpen(false)}>Get comics</Link>
+              <Link to="/upload" className="app-header__menu-item app-header__menu-item--upload" onClick={() => setMenuOpen(false)}>+ Upload</Link>
+            </nav>
+          )}
+        </div>
       </div>
     </header>
   )

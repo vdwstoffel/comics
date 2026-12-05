@@ -49,8 +49,8 @@ test('Library shows universe sidebar items when universes exist', async () => {
   renderWithProviders(<Library />)
 
   expect(await screen.findByText('Universes')).toBeInTheDocument()
-  expect(await screen.findByRole('button', { name: /DC/ })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /Marvel/ })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'DC' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Marvel' })).toBeInTheDocument()
   // Nothing selected is already all of them; neither rail spends a row saying so.
   expect(screen.queryByText('All')).not.toBeInTheDocument()
 })
@@ -60,7 +60,7 @@ test('clicking the selected universe keeps it', async () => {
   statusFetch()
   renderWithProviders(<Library />)
 
-  const marvel = await screen.findByRole('button', { name: /Marvel/ })
+  const marvel = await screen.findByRole('button', { name: 'Marvel' })
   await waitFor(() => expect(marvel).toHaveAttribute('aria-pressed', 'true'))
   fireEvent.click(marvel)
   await waitFor(() => expect(gridCalls().length).toBeGreaterThan(0))
@@ -114,7 +114,7 @@ test('the library opens on the default universe from Settings', async () => {
 
   expect(await screen.findByText('X-Men')).toBeInTheDocument()
   expect(screen.queryByText('Batman')).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /Marvel/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'Marvel' })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('Library filters series when a universe is clicked', async () => {
@@ -122,7 +122,7 @@ test('Library filters series when a universe is clicked', async () => {
   renderWithProviders(<Library />)
 
   expect(await screen.findByText('Batman')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: /Marvel/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Marvel' }))
 
   await waitFor(() => {
     expect(screen.queryByText('Batman')).not.toBeInTheDocument()
@@ -250,7 +250,7 @@ test('the sidebar offers a Status section with an entry per state', async () => 
   statusFetch()
   renderWithProviders(<Library />)
 
-  await screen.findByRole('button', { name: /Unread/ })
+  await screen.findByRole('button', { name: 'Unread' })
   const status = screen.getByRole('complementary', { name: 'Status' })
   // Unread is the whole rail. Read was removed because browsing what you have finished is
   // what the unfiltered shelf is for; Reading went because a comic you are partway through
@@ -259,7 +259,7 @@ test('the sidebar offers a Status section with an entry per state', async () => 
   expect(within(status).queryByText('Reading')).not.toBeInTheDocument()
   expect(within(status).queryByText('Read')).not.toBeInTheDocument()
   // The entry names the shelf and nothing else - no tally rides along with it.
-  expect(within(status).getByRole('button', { name: /Unread/ })).toHaveTextContent(/^Unread$/)
+  expect(within(status).getByRole('button', { name: 'Unread' })).toHaveTextContent(/^Unread$/)
 })
 
 // Rewritten when Unread stopped being a question about series. It asks which COMICS
@@ -267,7 +267,7 @@ test('the sidebar offers a Status section with an entry per state', async () => 
 test('choosing Unread asks the server for the unread comics themselves', async () => {
   statusFetch()
   renderWithProviders(<Library />)
-  fireEvent.click(await screen.findByRole('button', { name: /Unread/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Unread' }))
 
   await waitFor(() =>
     expect(calls.some((c) => c.includes('/api/books') && c.includes('readState=unread'))).toBe(true))
@@ -278,7 +278,7 @@ test('choosing Unread asks the server for the unread comics themselves', async (
 test('the unread view draws the comics, not the series they belong to', async () => {
   statusFetch()
   renderWithProviders(<Library />)
-  fireEvent.click(await screen.findByRole('button', { name: /Unread/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Unread' }))
 
   const cover = await screen.findByRole('link', { name: 'The Amazing Spider-Man (2025) #29' })
   expect(cover).toHaveAttribute('href', '/read/7')
@@ -290,7 +290,7 @@ test('the unread view draws the comics, not the series they belong to', async ()
 test('a volume whose next comic has no metadata still opens it', async () => {
   statusFetch()
   renderWithProviders(<Library />)
-  fireEvent.click(await screen.findByRole('button', { name: /Unread/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Unread' }))
 
   expect(await screen.findByRole('link', { name: 'Knull (2026), next unread' }))
     .toHaveAttribute('href', '/read/9')
@@ -329,7 +329,7 @@ test('a status with nothing in it says so rather than showing a blank grid', asy
   }) as unknown as typeof fetch
   renderWithProviders(<Library />)
 
-  fireEvent.click(await screen.findByRole('button', { name: /Unread/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Unread' }))
 
   expect(await screen.findByText(/nothing unread/i)).toBeInTheDocument()
 })
@@ -340,7 +340,7 @@ test('Unread narrows the universe you are in', async () => {
   renderWithProviders(<Library />)
 
   await waitFor(() => expect(gridCalls().some((c) => c.includes('universe=Marvel'))).toBe(true))
-  fireEvent.click(screen.getByRole('button', { name: /Unread/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Unread' }))
   await waitFor(() => {
     const bookCalls = calls.filter((c) => c.includes('/api/books?'))
     expect(bookCalls.length).toBeGreaterThan(0)
@@ -348,15 +348,15 @@ test('Unread narrows the universe you are in', async () => {
     expect(last).toContain('readState=unread')
     expect(last).toContain('universe=Marvel')
   })
-  expect(screen.getByRole('button', { name: /Marvel/ })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'Marvel' })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('choosing another universe keeps Unread on', async () => {
   statusFetch()
   renderWithProviders(<Library />)
 
-  fireEvent.click(await screen.findByRole('button', { name: /Unread/ }))
-  fireEvent.click(await screen.findByRole('button', { name: /DC Comics/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Unread' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'DC Comics' }))
   await waitFor(() => {
     const bookCalls = calls.filter((c) => c.includes('/api/books?'))
     const last = bookCalls[bookCalls.length - 1]
@@ -369,7 +369,7 @@ test('clicking Unread again goes back to the universe\'s series', async () => {
   statusFetch()
   renderWithProviders(<Library />)
 
-  const unread = await screen.findByRole('button', { name: /Unread/ })
+  const unread = await screen.findByRole('button', { name: 'Unread' })
   fireEvent.click(unread)
   await waitFor(() => expect(unread).toHaveAttribute('aria-pressed', 'true'))
   const before = gridCalls().length
@@ -405,7 +405,7 @@ test('the status in the url drives the request and the active rail item', async 
 test('choosing a status puts it in the url', async () => {
   statusFetch()
   renderWithProviders(<Library />)
-  fireEvent.click(await screen.findByRole('button', { name: /Unread/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Unread' }))
 
   await waitFor(() =>
     expect(calls.some((c) => c.includes('/api/books?') && c.includes('readState=unread'))).toBe(true))
