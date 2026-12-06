@@ -2,6 +2,7 @@ import { Routes, Route, Link, Navigate, useLocation, useNavigate, useSearchParam
 import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { FormEvent, ReactNode, RefObject } from 'react'
+import Home from './pages/Home'
 import Library from './pages/Library'
 import Series from './pages/Series'
 import SeriesAnnuals from './pages/SeriesAnnuals'
@@ -24,26 +25,29 @@ import SettingsLayout from './pages/settings/SettingsLayout'
 import ComicVineSection from './pages/settings/ComicVineSection'
 import DownloadsSection from './pages/settings/DownloadsSection'
 import ReadingSection from './pages/settings/ReadingSection'
-import HomeSection from './pages/settings/HomeSection'
+import LibrarySection from './pages/settings/LibrarySection'
 import MissingMetadataSection from './pages/settings/MissingMetadataSection'
 import DownloadBar from './components/DownloadBar'
 
 /**
- * The two things you browse: what you have, and what just came out. They are peers rather
- * than a brand and a link, because they are the same kind of thing.
+ * Where the app opens, and the two things you browse: what you have, and what just came
+ * out. They are peers rather than a brand and links, because they are the same kind of
+ * thing - places to go.
  *
- * A page that is neither - a book, an arc, the search - marks neither, rather than leaving
- * the library lit while you are somewhere else.
+ * A page that is none of them - a book, an arc, the search - marks none, rather than
+ * leaving the library lit while you are somewhere else.
  */
 function Tabs() {
   const { pathname } = useLocation()
   const tabs = [
-    { to: '/', label: 'Library', active: pathname === '/' },
-    { to: '/releases', label: 'Latest releases', active: pathname.startsWith('/releases') },
+    { to: '/', label: 'Home', active: pathname === '/' },
+    { to: '/library', label: 'Library', active: pathname === '/library' },
+    // A phone's header has room for three short tabs and two buttons, and no more.
+    { to: '/releases', label: 'Latest releases', short: 'Releases', active: pathname.startsWith('/releases') },
   ]
   return (
     <nav className="app-header__tabs">
-      {tabs.map(({ to, label, active }) => (
+      {tabs.map(({ to, label, short, active }) => (
         <Link
           key={to}
           to={to}
@@ -51,8 +55,12 @@ function Tabs() {
           // Styling hangs off this too, so the mark a screen reader hears and the mark you
           // see can never disagree.
           aria-current={active ? 'page' : undefined}
+          // Named in full whichever of the two is showing.
+          aria-label={short ? label : undefined}
         >
-          {label}
+          {short
+            ? <><span className="app-header__tab-long">{label}</span><span className="app-header__tab-short">{short}</span></>
+            : label}
         </Link>
       ))}
     </nav>
@@ -96,7 +104,7 @@ function LibrarySearchBox({ inputRef }: { inputRef?: RefObject<HTMLInputElement 
     if (q === '') {
       // On the results page an empty box means "clear this search": the page would
       // otherwise keep showing, and filtering by, a query the box no longer holds.
-      if (onResults) navigate('/')
+      if (onResults) navigate('/library')
       // Anywhere else there is nothing to ask. Leaving you where you are beats a results
       // page that says only to type something in the box you have just pressed Enter in.
       return
@@ -108,7 +116,7 @@ function LibrarySearchBox({ inputRef }: { inputRef?: RefObject<HTMLInputElement 
     setText(value)
     // The native clear button of a search input empties the text and fires no submit, so
     // the change is the only signal. Raw value, not trimmed: a lone space is mid-edit.
-    if (value === '' && onResults) navigate('/')
+    if (value === '' && onResults) navigate('/library')
   }
 
   return (
@@ -263,10 +271,25 @@ function ReaderLayout({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+/**
+ * The home page - unless the url asks for a shelf. The library lived at `/` until the home
+ * page took it, so `/?universe=Marvel` and `/?status=unread` are bookmarked and typed from
+ * memory; those still open the shelf they always did.
+ */
+function HomeOrShelf() {
+  const { search } = useLocation()
+  const params = new URLSearchParams(search)
+  if (params.has('universe') || params.has('status') || params.has('group')) {
+    return <Navigate to={`/library${search}`} replace />
+  }
+  return <Layout><Home /></Layout>
+}
+
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<LibraryLayout><Library /></LibraryLayout>} />
+      <Route path="/" element={<HomeOrShelf />} />
+      <Route path="/library" element={<LibraryLayout><Library /></LibraryLayout>} />
       <Route path="/arcs" element={<LibraryLayout><Arcs /></LibraryLayout>} />
       <Route path="/arcs/:name" element={<LibraryLayout><Arc /></LibraryLayout>} />
       <Route path="/lists" element={<LibraryLayout><ReadingLists /></LibraryLayout>} />
@@ -299,7 +322,9 @@ export default function App() {
         <Route path="comic-vine" element={<ComicVineSection />} />
         <Route path="downloads" element={<DownloadsSection />} />
         <Route path="reading" element={<ReadingSection />} />
-        <Route path="home" element={<HomeSection />} />
+        <Route path="library" element={<LibrarySection />} />
+        {/* The pane was called Home until the home page arrived and took the name. */}
+        <Route path="home" element={<Navigate to="/settings/library" replace />} />
         <Route path="metadata" element={<MissingMetadataSection />} />
       </Route>
     </Routes>

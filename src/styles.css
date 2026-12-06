@@ -208,6 +208,10 @@ img {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* The least room between the tabs, the box and the links. The box's auto margin opens
+     the space on a wide screen, but an auto margin is nothing once the row is tight, and
+     at tablet width three tabs ran the box straight into Latest releases. */
+  gap: 22px;
 }
 
 /* Library and Latest releases, side by side. The active one is underlined rather than
@@ -244,6 +248,11 @@ img {
   border-bottom-color: var(--accent);
 }
 
+/* A tab's phone name, for a tab whose full one will not fit a phone - see below. */
+.app-header__tab-short {
+  display: none;
+}
+
 .app-header__upload {
   display: inline-flex;
   align-items: center;
@@ -271,7 +280,8 @@ img {
 .app-header__search {
   flex: 0 1 260px;
   min-width: 120px;
-  margin: 0 22px 0 auto;
+  /* Its gap to the links is the row's own gap now. */
+  margin: 0 0 0 auto;
 }
 
 .app-header__search-input {
@@ -362,9 +372,20 @@ img {
 @media (max-width: 760px) {
   .app-header__inner {
     padding: 0 6px 0 12px;
+    /* Tabs and the two buttons, pushed apart by space-between: every pixel of a 320px
+       screen is spoken for, so no minimum here. */
+    gap: 0;
   }
   .app-header__tabs {
     gap: 16px;
+  }
+  /* Home, Library and Latest releases with the two buttons come to 366px, which a 360px
+     phone cannot hold. Releases is the same place in fewer letters. */
+  .app-header__tab-long {
+    display: none;
+  }
+  .app-header__tab-short {
+    display: inline;
   }
   /* Scoped to .app-header because the base rule for the nav comes later in this file and
      would otherwise win at equal weight. */
@@ -6030,4 +6051,35 @@ textarea.input:hover:not(:focus) {
   .story-group {
     padding: 14px 12px 18px;
   }
+}
+
+/* --- Home ---------------------------------------------------------------- */
+
+/* The row you came to read from leads, so it takes the page's title; what is coming sits
+   under it with a section heading of the shelf's own size, and a way to the whole list. */
+.home > .page-title {
+  margin-bottom: 20px;
+}
+
+.home__section {
+  margin-top: 44px;
+}
+
+.home__section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.home__section-head .shelf-heading {
+  margin: 0;
+}
+
+.home__more {
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
 }

@@ -137,7 +137,7 @@ test('confirming sends the DELETE for the series', async () => {
 test('there is a link back to the library', async () => {
   renderAt('/series/Amazing%20Spider-Man')
   const back = await screen.findByRole('link', { name: /library/i })
-  expect(back).toHaveAttribute('href', '/')
+  expect(back).toHaveAttribute('href', '/library')
 })
 
 const WITH_ANNUALS = {

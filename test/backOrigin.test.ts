@@ -1,8 +1,9 @@
 import { test, expect } from 'vitest'
 import { labelForPath } from '../src/lib/backOrigin'
 
-test('the home shelf is the Library', () => {
-  expect(labelForPath('/')).toBe('Library')
+test('the page the app opens on is Home, and the shelf is the Library', () => {
+  expect(labelForPath('/')).toBe('Home')
+  expect(labelForPath('/library')).toBe('Library')
 })
 
 test('the follows shelf names itself', () => {

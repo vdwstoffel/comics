@@ -91,7 +91,7 @@ export default function LibraryRail({
           items={items}
           active={activeUniverse}
           required={universeRequired}
-          onSelect={folding(onUniverse ?? ((key) => navigate(key ? `/?universe=${encodeURIComponent(key)}` : '/')))}
+          onSelect={folding(onUniverse ?? ((key) => navigate(key ? `/library?universe=${encodeURIComponent(key)}` : '/library')))}
         />
         <FilterSidebar
           title="Status"
@@ -103,7 +103,7 @@ export default function LibraryRail({
             .filter((s) => includeRead || s.name !== 'read')
             .map((s) => ({ key: s.name, label: STATUS_LABELS[s.name] }))}
           active={activeStatus}
-          onSelect={folding(onStatus ?? ((key) => navigate(key ? `/?status=${key}` : '/')))}
+          onSelect={folding(onStatus ?? ((key) => navigate(key ? `/library?status=${key}` : '/library')))}
         />
         {/* Doors, not filters: Universes and Status narrow the shelf you are looking at,
             while these two lead to shelves of their own. They share a heading because the

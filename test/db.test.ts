@@ -230,3 +230,21 @@ test('openDb adds parts to a collection table made without it', () => {
   expect(db.prepare('SELECT parts FROM collection').get()).toEqual({ parts: 1 })
   db.close()
 })
+
+// A comic finished before completed_at existed is dated by its last touch; one not
+// finished has no finish to date.
+test('openDb adds completed_at to read_progress, dating finished comics by their last save', () => {
+  const path = makeTempDb()
+  const early = openDb(path)
+  early.exec('DROP TABLE read_progress')
+  early.exec('CREATE TABLE read_progress (book_id INTEGER PRIMARY KEY, last_page INTEGER NOT NULL DEFAULT 0, completed INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)')
+  early.prepare("INSERT INTO read_progress VALUES (1, 9, 1, '2026-11-01T00:00:00.000Z'), (2, 3, 0, '2026-11-02T00:00:00.000Z')").run()
+  early.close()
+
+  const db = openDb(path)
+  expect(db.prepare('SELECT book_id, completed_at FROM read_progress ORDER BY book_id').all()).toEqual([
+    { book_id: 1, completed_at: '2026-11-01T00:00:00.000Z' },
+    { book_id: 2, completed_at: null },
+  ])
+  db.close()
+})

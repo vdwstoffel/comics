@@ -7,7 +7,7 @@ import App from '../src/App'
 import ComicVineSection from '../src/pages/settings/ComicVineSection'
 import DownloadsSection from '../src/pages/settings/DownloadsSection'
 import ReadingSection from '../src/pages/settings/ReadingSection'
-import HomeSection from '../src/pages/settings/HomeSection'
+import LibrarySection from '../src/pages/settings/LibrarySection'
 
 const SETTINGS = {
   downloadConcurrency: 1, comicVineApiKey: 'stored-key', hidePageBar: false, followingLayout: 'covers',
@@ -64,7 +64,7 @@ test('the sidebar lists the sections', async () => {
   renderAt('/settings')
   await waitFor(() => expect(sidebar()).toBeInTheDocument())
   expect(within(sidebar()).getAllByRole('link').map((a) => a.textContent))
-    .toEqual(['Comic Vine', 'Downloads', 'Reading', 'Home'])
+    .toEqual(['Comic Vine', 'Downloads', 'Reading', 'Library'])
 })
 
 // /settings is the link in the header, so it has to land somewhere rather than on a
@@ -348,7 +348,7 @@ test('clearing the box saves the bar back', async () => {
   expect(JSON.parse(bodies[0])).toEqual({ hidePageBar: false })
 })
 
-// --- Home --------------------------------------------------------------------------------
+// --- Library -----------------------------------------------------------------------------
 
 function homeFetch(defaultUniverse: string | null) {
   // Kept like the server keeps it, so the refetch after a save reads the saved value.
@@ -372,7 +372,7 @@ function homeFetch(defaultUniverse: string | null) {
 // Not a blank box before a choice: it names what the library will actually open on.
 test('the default universe shows the biggest until one is chosen', async () => {
   homeFetch(null)
-  draw(<HomeSection />)
+  draw(<LibrarySection />)
   const select = await screen.findByLabelText(/default universe/i)
   await waitFor(() => expect(select).toHaveValue('Marvel'))
   expect(within(select).getAllByRole('option').map((o) => o.textContent))
@@ -381,7 +381,7 @@ test('the default universe shows the biggest until one is chosen', async () => {
 
 test('choosing a default universe saves it', async () => {
   homeFetch('Marvel')
-  draw(<HomeSection />)
+  draw(<LibrarySection />)
   const select = await screen.findByLabelText(/default universe/i)
   await waitFor(() => expect(select).toHaveValue('Marvel'))
   fireEvent.change(select, { target: { value: 'Star Wars' } })
@@ -392,7 +392,7 @@ test('choosing a default universe saves it', async () => {
 
 test('the Following layout starts as covers, and choosing rows saves it', async () => {
   homeFetch(null)
-  draw(<HomeSection />)
+  draw(<LibrarySection />)
   const select = await screen.findByLabelText(/following layout/i)
   await waitFor(() => expect(select).toHaveValue('covers'))
   expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Covers', 'Rows'])
@@ -403,7 +403,7 @@ test('the Following layout starts as covers, and choosing rows saves it', async 
 
 test('the Star Wars list shows one title per line, and Save sends the edited lines', async () => {
   homeFetch(null)
-  draw(<HomeSection />)
+  draw(<LibrarySection />)
   const box = await screen.findByLabelText(/star wars titles/i)
   await waitFor(() => expect(box).toHaveValue('Star Wars\nVader'))
   // Nothing typed, nothing to save.
@@ -417,7 +417,7 @@ test('the Star Wars list shows one title per line, and Save sends the edited lin
 
 test('restoring the built-in list sends null', async () => {
   homeFetch(null)
-  draw(<HomeSection />)
+  draw(<LibrarySection />)
   const box = await screen.findByLabelText(/star wars titles/i)
   await waitFor(() => expect(box).toHaveValue('Star Wars\nVader'))
   fireEvent.click(screen.getByRole('button', { name: /restore the built-in list/i }))

@@ -6,23 +6,24 @@ import type { Follow } from '../models/follows.js'
 import type { Db } from '../types.js'
 
 /**
- * When you last read something a follow holds, for sorting the Following shelf by it.
+ * When you last finished a comic a follow holds - read to the end or marked read - for
+ * ordering the Following shelf and the home page by it.
  *
- * "Read" is any reading at all - a page turned, a comic finished, one marked read - which
- * is what `read_progress.updated_at` stamps. Most often that is the issue before the one
- * on the cover, but a comic part-way through is reading too, and the more recent of the
- * two is the answer.
+ * Finished, not touched: the reader saves your place the moment a comic opens, so dating a
+ * follow by its last save put a run you had only opened at the top. `completed_at` stamps
+ * the moment a comic became finished and holds it while it stays so.
  *
  * A run counts the annuals it has taken in, as its tile on the shelf does; an arc and a
  * list count every comic of theirs you hold, by Comic Vine id, whatever run it is in.
  *
  * Built once for the whole list - the progress table is read in one pass - and asked per
- * follow. Null for a follow with nothing read in it.
+ * follow. Null for a follow with nothing finished in it.
  */
 export function lastReadReader(db: Db): (follow: Follow) => string | null {
   const rows = db.prepare(
-    `SELECT b.edition_id AS editionId, b.comicvine_id AS cvId, b.date AS date, p.updated_at AS at
-       FROM read_progress p JOIN book b ON b.id = p.book_id`,
+    `SELECT b.edition_id AS editionId, b.comicvine_id AS cvId, b.date AS date, p.completed_at AS at
+       FROM read_progress p JOIN book b ON b.id = p.book_id
+      WHERE p.completed = 1 AND p.completed_at IS NOT NULL`,
   ).all() as Array<{ editionId: number; cvId: number | null; date: string | null; at: string }>
 
   // The run an annual is shelved in, decided as the library decides it - see listLibraryBooks.

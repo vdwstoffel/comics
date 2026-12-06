@@ -42,17 +42,29 @@ export function getProgress(db: Db, bookId: number): Progress {
   return { bookId: row.book_id, lastPage: row.last_page, completed: !!row.completed, updatedAt: row.updated_at }
 }
 
+/**
+ * Saves your place. `updated_at` is stamped on every save; `completed_at` only when the
+ * comic goes from unfinished to finished, and it keeps that moment while the comic stays
+ * finished - the reader re-saves on opening a comic and on every page turn at its end,
+ * and none of those is finishing it again. Going back to unfinished clears it.
+ */
 export function setProgress(
   db: Db,
   bookId: number,
   { lastPage, completed = false }: { lastPage: number; completed?: boolean },
 ): Progress {
+  const now = new Date().toISOString()
   db.prepare(`
-    INSERT INTO read_progress (book_id, last_page, completed, updated_at)
-    VALUES (?,?,?,?)
+    INSERT INTO read_progress (book_id, last_page, completed, updated_at, completed_at)
+    VALUES (@bookId, @lastPage, @completed, @now, CASE WHEN @completed = 1 THEN @now END)
     ON CONFLICT(book_id) DO UPDATE SET last_page = excluded.last_page,
-      completed = excluded.completed, updated_at = excluded.updated_at
-  `).run(bookId, lastPage, completed ? 1 : 0, new Date().toISOString())
+      completed = excluded.completed, updated_at = excluded.updated_at,
+      completed_at = CASE
+        WHEN excluded.completed = 0 THEN NULL
+        WHEN read_progress.completed = 1 THEN COALESCE(read_progress.completed_at, excluded.completed_at)
+        ELSE excluded.completed_at
+      END
+  `).run({ bookId, lastPage, completed: completed ? 1 : 0, now })
   return getProgress(db, bookId)
 }
 

@@ -121,7 +121,7 @@ export default function Series() {
 
   return (
     <div>
-      <Link to="/" className="back-link">← Library</Link>
+      <Link to="/library" className="back-link">← Library</Link>
       <div className="series-header__title-row">
         <h1 className="page-title">{series.name}</h1>
         <button className="btn-danger" onClick={() => setConfirmRemove(true)}>Remove series</button>

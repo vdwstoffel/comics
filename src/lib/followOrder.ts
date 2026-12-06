@@ -46,8 +46,8 @@ export function oldestMonth(dates: Array<string | null | undefined>): string | u
 }
 
 /**
- * What you read most recently first, and a follow with nothing read after every one that
- * has some. Timestamps are ISO, so the later one is the greater string.
+ * What you finished most recently first, and a follow with nothing finished after every one
+ * that has some. Timestamps are ISO, so the later one is the greater string.
  */
 function byLastRead(a: OrderableFollow, b: OrderableFollow): number {
   const x = a.follow.lastReadAt

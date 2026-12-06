@@ -20,8 +20,7 @@ const NOTHING: Record<FilterState, string> = {
 }
 
 export default function Library() {
-  // The shelf is where the app starts, so it is the app's own name and nothing else.
-  useDocumentTitle()
+  useDocumentTitle('Library')
   // The status lives in the url so it survives a refresh and can be carried into
   // every link, which is what keeps the filter applied as you drill down.
   const [searchParams, setSearchParams] = useSearchParams()

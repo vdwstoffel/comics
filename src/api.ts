@@ -632,8 +632,9 @@ export interface ApiFollow {
   refId: number
   name: string
   state: FollowState
-  /** When you last read a comic this follow holds - a page turned, one finished or marked
-   *  read - as an ISO timestamp. Null when nothing in it has been read. */
+  /** When you last finished a comic this follow holds - read to the end or marked read -
+   *  as an ISO timestamp. Opening one is not finishing it. Null when nothing in it is
+   *  finished. */
   lastReadAt?: string | null
   /** Only on a `wanted` follow: the issue it is after, and what Find needs to look for
    *  it - Comic Vine's volume name, which for an arc follow is the tie-in's own run

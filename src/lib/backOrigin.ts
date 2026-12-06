@@ -26,6 +26,7 @@ export interface BackOrigin {
  * is a run's, which is why `useBackOrigin` takes an override.
  */
 export function labelForPath(pathname: string): string {
+  if (pathname === '/') return 'Home'
   if (pathname === '/following') return 'Following'
   if (pathname === '/arcs') return 'All story arcs'
   if (pathname === '/lists') return 'All reading lists'

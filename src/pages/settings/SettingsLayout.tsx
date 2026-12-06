@@ -34,7 +34,7 @@ export default function SettingsLayout() {
           <NavLink to="/settings/comic-vine" className={item}>Comic Vine</NavLink>
           <NavLink to="/settings/downloads" className={item}>Downloads</NavLink>
           <NavLink to="/settings/reading" className={item}>Reading</NavLink>
-          <NavLink to="/settings/home" className={item}>Home</NavLink>
+          <NavLink to="/settings/library" className={item}>Library</NavLink>
           {/* Listed only when there is something on it. A tab that is empty every time you
               open it teaches you to stop opening it, and the badge is the point of the
               entry: it is how you learn there is work without going to look. */}

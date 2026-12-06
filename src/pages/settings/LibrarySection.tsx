@@ -8,7 +8,7 @@ import { useAppliedSettings } from './useAppliedSettings'
 /** Every query that shows which universe a run is in: an edited list can move any of them. */
 const SHELVED = ['universes', 'editions', 'edition', 'series', 'library-books', 'library-search']
 
-export default function HomeSection() {
+export default function LibrarySection() {
   // The universe the library actually opens on, not only the stored choice: until one is
   // chosen that is the biggest, and the box should say so rather than show a blank.
   const { universe, universes, ready } = useHomeUniverse()
@@ -40,7 +40,7 @@ export default function HomeSection() {
 
   return (
     <section>
-      <h2 className="page-title">Home</h2>
+      <h2 className="page-title">Library</h2>
       <label className="settings__choice">
         Default universe
         <select

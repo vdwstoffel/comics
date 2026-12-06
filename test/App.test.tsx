@@ -30,6 +30,8 @@ beforeEach(() => {
     if (u.includes('/api/books?')) return { ok: true, json: async () => ({ books: [] }) }
     if (u.includes('/api/books/')) return { ok: true, json: async () => ({ book: { id: 1, pageCount: 1 }, progress: { lastPage: 0, completed: false } }) }
     if (u.includes('/api/releases')) return { ok: true, json: async () => ({ day: '2026-09-09', fetchedAt: null, publishers: [] }) }
+    // What the home page asks for; following nothing is enough here.
+    if (u.includes('/api/follows')) return { ok: true, json: async () => ({ follows: [] }) }
     return { ok: true, json: async () => ({}) }
   }) as unknown as typeof fetch
 })
@@ -44,8 +46,13 @@ function renderAt(path: string, aside: ReactNode = null) {
   )
 }
 
-test('a running download is reported on the library page', async () => {
+test('a running download is reported on the home page', async () => {
   renderAt('/')
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Downloading/i))
+})
+
+test('a running download is reported on the library page', async () => {
+  renderAt('/library')
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Downloading/i))
 })
 
@@ -90,18 +97,37 @@ test('starting a download puts it on the bar straight away', async () => {
 
 // --- the header tabs ------------------------------------------------------
 
-// Library and Latest releases are peers, not a brand and a link: the two things you
-// browse, side by side, with the one you are on marked.
-test('the header offers Library and Latest releases as tabs', async () => {
+// Home, Library and Latest releases are peers, not a brand and links: places to go, side
+// by side, with the one you are on marked.
+test('the header offers Home, Library and Latest releases as tabs', async () => {
   renderAt('/')
-  expect(await screen.findByRole('link', { name: 'Library' })).toHaveAttribute('href', '/')
+  expect(await screen.findByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
+  expect(screen.getByRole('link', { name: 'Library' })).toHaveAttribute('href', '/library')
   expect(screen.getByRole('link', { name: 'Latest releases' })).toHaveAttribute('href', '/releases')
 })
 
-test('the library tab is marked when you are on the library', async () => {
+test('the home tab is marked on the page the app opens on', async () => {
   renderAt('/')
+  expect(await screen.findByRole('link', { name: 'Home', current: 'page' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Library' })).not.toHaveAttribute('aria-current')
+})
+
+test('the library tab is marked when you are on the library', async () => {
+  renderAt('/library')
   expect(await screen.findByRole('link', { name: 'Library', current: 'page' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
   expect(screen.getByRole('link', { name: 'Latest releases' })).not.toHaveAttribute('aria-current')
+})
+
+// The library lived at / until the home page took it, so its urls are bookmarked.
+test('an old library url still opens the shelf it asked for', async () => {
+  renderAt('/?universe=Marvel&status=unread')
+  await waitFor(() => expect(where()).toBe('/library?universe=Marvel&status=unread'))
+})
+
+test('the old Home settings pane is now Library', async () => {
+  renderAt('/settings/home')
+  await waitFor(() => expect(where()).toBe('/settings/library'))
 })
 
 test('the latest releases tab is marked when you are on it', async () => {
@@ -197,7 +223,7 @@ test('an empty box submits nothing', async () => {
 test('emptying the box on the results page returns to the library', async () => {
   renderAt('/library/search?q=venom')
   fireEvent.change(await searchBox(), { target: { value: '' } })
-  expect(where()).toBe('/')
+  expect(where()).toBe('/library')
 })
 
 test('a blank submit on the results page returns to the library', async () => {
@@ -206,7 +232,7 @@ test('a blank submit on the results page returns to the library', async () => {
   // Spaces are mid-edit, not a clear: someone typing a leading space is not sent away.
   expect(where()).toBe('/library/search?q=venom')
   fireEvent.submit(screen.getByRole('search'))
-  expect(where()).toBe('/')
+  expect(where()).toBe('/library')
 })
 
 test('emptying the box off the results page goes nowhere', async () => {

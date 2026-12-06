@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS read_progress (
   book_id     INTEGER PRIMARY KEY REFERENCES book(id) ON DELETE CASCADE,
   last_page   INTEGER NOT NULL DEFAULT 0,
   completed   INTEGER NOT NULL DEFAULT 0,
-  updated_at  TEXT NOT NULL
+  updated_at  TEXT NOT NULL,
+  completed_at TEXT
 );
 `
 
@@ -515,6 +516,17 @@ export function openDb(dbPath: string): Db {
   if (!bookCols.includes('publisher')) db.exec('ALTER TABLE book ADD COLUMN publisher TEXT')
 
   db.exec(MIGRATION)
+
+  // When a comic was finished, kept apart from updated_at: the reader saves your place the
+  // moment a comic opens, so updated_at says "last touched", and a run you only opened
+  // jumped to the top of Last read. A comic finished before this column existed is dated
+  // by its last touch, which is the nearest thing on record.
+  if (!columnsOf(db, 'read_progress').includes('completed_at')) {
+    db.transaction(() => {
+      db.exec('ALTER TABLE read_progress ADD COLUMN completed_at TEXT')
+      db.exec('UPDATE read_progress SET completed_at = updated_at WHERE completed = 1')
+    })()
+  }
 
   // Additive for the same reason as the book columns: a live database already has queue
   // rows, and rebuilding the table would risk them. DEFAULT 0 is what makes every row

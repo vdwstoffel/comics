@@ -209,29 +209,35 @@ test('an arc follow carries no edition names, having no one volume to match on',
 
 // --- When each follow was last read, for sorting the shelf by it.
 
-/** Stamp a comic's reading at a known moment, so which came last is not left to the clock. */
+/**
+ * Stamp a comic's finish, and its last save, at a known moment, so which came last is not
+ * left to the clock.
+ */
 const readAt = (db: ReturnType<typeof openDb>, bookId: number, at: string) =>
-  db.prepare('UPDATE read_progress SET updated_at = ? WHERE book_id = ?').run(at, bookId)
+  db.prepare('UPDATE read_progress SET updated_at = ?, completed_at = CASE WHEN completed = 1 THEN ? END WHERE book_id = ?').run(at, at, bookId)
 
-test('a follow carries when a comic in it was last read', async () => {
+test('a follow carries when a comic in it was last finished', async () => {
   const t = await setup()
   try {
     const first = t.own(101, true)
     const second = t.own(102, false)
     setProgress(t.db, second.id, { lastPage: 3 })
     readAt(t.db, first.id, '2026-11-20T10:00:00.000Z')
-    // Part-way through is reading too, and it is the later of the two.
+    // Opened since and part-way through: the reader saved its place, but saving your place
+    // is not finishing a comic, and only a finish moves the follow up.
     readAt(t.db, second.id, '2026-11-29T21:15:00.000Z')
     addFollow(t.db, 'volume', t.edition.id, 'Iron Man')
     const [follow] = (await t.app.inject({ url: '/api/follows' })).json().follows
-    expect(follow.lastReadAt).toBe('2026-11-29T21:15:00.000Z')
+    expect(follow.lastReadAt).toBe('2026-11-20T10:00:00.000Z')
   } finally { await t.cleanup() }
 })
 
-test('a follow with nothing read in it has no last read', async () => {
+test('a follow with nothing finished in it has no last read', async () => {
   const t = await setup()
   try {
-    t.own(101, false)
+    // Opened, never finished.
+    const opened = t.own(101, false)
+    setProgress(t.db, opened.id, { lastPage: 0 })
     addFollow(t.db, 'volume', t.edition.id, 'Iron Man')
     const [follow] = (await t.app.inject({ url: '/api/follows' })).json().follows
     expect(follow.lastReadAt).toBeNull()
