@@ -56,7 +56,7 @@ beforeEach(() => {
 /** The Continue reading row's cover links, in the order drawn. */
 const covers = () => [...document.querySelectorAll('.volume-tile__cover')].map((a) => a.getAttribute('aria-label'))
 
-test('what you follow that is out, the one you read last first, each opening its next comic', async () => {
+test('what you follow that is out, the one you read last first, each opening its next comic\'s page', async () => {
   vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({
     books: [book(10, 1, 'Batman', '42'), book(11, 1, 'Batman', '43'), book(20, 2, 'Venom', '5'), book(40, 3, 'Carnage', '1')],
   })
@@ -64,12 +64,13 @@ test('what you follow that is out, the one you read last first, each opening its
     follows: [run(1, 'Batman', '2026-12-01T00:00:00.000Z'), run(2, 'Venom', '2026-12-05T00:00:00.000Z')],
   })
   show()
-  expect(await screen.findByRole('link', { name: 'Venom #5' })).toHaveAttribute('href', '/read/20')
+  // The comic's page in its run, not the reader.
+  expect(await screen.findByRole('link', { name: 'Venom #5' })).toHaveAttribute('href', '/edition/2?issue=book-20')
   // Carnage is not followed, so it is not here.
   expect(covers()).toEqual(['Venom #5', 'Batman #42'])
 })
 
-test('a reading list is one tile across its series, opening its next comic', async () => {
+test('a reading list is one tile across its series, opening its next comic\'s page', async () => {
   vi.spyOn(api, 'getLibraryBooks').mockResolvedValue({
     books: [book(30, 1, 'King in Black', '3', 503), book(31, 2, 'Venom', '31', 504)],
   })
@@ -80,7 +81,7 @@ test('a reading list is one tile across its series, opening its next comic', asy
     }],
   })
   show()
-  expect(await screen.findByRole('link', { name: 'King in Black: King in Black #3' })).toHaveAttribute('href', '/read/30')
+  expect(await screen.findByRole('link', { name: 'King in Black: King in Black #3' })).toHaveAttribute('href', '/edition/1?issue=book-30')
   expect(screen.getByRole('link', { name: 'King in Black' })).toHaveAttribute('href', '/lists/king-in-black')
   expect(covers()).toHaveLength(1)
 })

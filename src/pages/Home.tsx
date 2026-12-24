@@ -18,8 +18,9 @@ import FollowWaitingTile from '../components/FollowWaitingTile'
 
 /**
  * Where the app opens. You open it to read, so it leads with what you follow that is out,
- * each comic a tap from the reader; what is coming next Wednesday sits underneath, because
- * it is worth a glance and nothing more until it is out.
+ * each cover opening that comic's page in its run - the reader is one press further, from
+ * there; what is coming next Wednesday sits underneath, because it is worth a glance and
+ * nothing more until it is out.
  *
  * Both halves are Following's, read for a different purpose: its Available tab ordered by
  * what you were just in, and the Next part of its Coming soon tab. Following is where you
@@ -65,7 +66,7 @@ export default function Home() {
     if (held.length === 0) return <FollowGapTile follow={follow} soon={soonFor(follow, upcoming.data)} />
     if (follow.kind === 'volume') {
       const group = runOf(held)
-      return <VolumeGroupTile group={group} showCount={false} story={stories.lines[tileAnchor(group) ?? '']} />
+      return <VolumeGroupTile group={group} showCount={false} story={stories.lines[tileAnchor(group) ?? '']} coverOpens="page" />
     }
     if (follow.kind === 'list' && follow.list) {
       return <ContinueListTile name={follow.name} slug={follow.list.slug} books={held} />

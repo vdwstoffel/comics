@@ -23,8 +23,8 @@ interface VolumeGroupTileProps {
   /** The story the comic on the cover is in, where a paperback collects it. */
   story?: ApiStoryLine | null
   /** Where the cover goes. The reader on the library's shelves, where you choose what to
-   *  read next. The comic's page on Following, where you check on a run, and opening the
-   *  comic full screen took you further than you meant to go. */
+   *  read next. The comic's page on Following and Home, where opening the comic full
+   *  screen took you further than you meant to go. */
   coverOpens?: 'reader' | 'page'
 }
 

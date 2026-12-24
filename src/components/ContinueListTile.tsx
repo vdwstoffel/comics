@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { deckDepth } from '../lib/deckDepth'
 import { useBackOrigin } from '../lib/backOrigin'
+import { runHref } from '../pages/BookRedirect'
 import TileProgress from './TileProgress'
 import type { ApiLibraryBook } from '../api'
 
@@ -15,11 +16,13 @@ interface ContinueListTileProps {
 /**
  * A reading list you follow, as the home page's Continue reading row draws it: one deck
  * across every series the list runs through, as on Following - but the cover opens the
- * list's next comic you have rather than the list's page.
+ * page of the list's next comic you have rather than the list's page.
  *
  * Following opens the list because there you are checking on it. On the home page you
  * came to read, and the list is what knows which comic is next - it is in whichever series
- * the list says. The name still leads to the list for when you want the whole order.
+ * the list says. The cover stops at that comic's page in its run, as a run's cover on this
+ * page does, rather than going straight into the reader. The name still leads to the list
+ * for when you want the whole order.
  *
  * The line under the name names the comic, series and number both: a list crosses series,
  * so a number alone would not say which one the cover is.
@@ -42,9 +45,15 @@ export default function ContinueListTile({ name, slug, books }: ContinueListTile
             aria-hidden="true"
           />
         ))}
-        {/* No `back: 'run'`: the comic's run is not the list, so the reader closes back
-            onto the page you opened it from, as the list's own Continue button does. */}
-        <Link className="volume-tile__cover" to={`/read/${next.id}`} aria-label={`${name}: ${label}`}>
+        {/* The comic's page is its shelf's run, standing on it - an annual opens inside the run
+            that took it in, as a run's cover does. Back from there leads to the home page,
+            which still shows it. */}
+        <Link
+          className="volume-tile__cover"
+          to={runHref(next.shelfVolumeId, next.shelfEditionId, next.id)}
+          state={back}
+          aria-label={`${name}: ${label}`}
+        >
           <img src={`/api/books/${next.id}/thumbnail`} alt="" />
           <TileProgress readState={next.readState} percent={next.percent} />
         </Link>
