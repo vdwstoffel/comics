@@ -15,7 +15,6 @@ import comicvineRoutes from './routes/comicvine.js'
 import arcRoutes from './routes/arcs.js'
 import storyRoutes from './routes/stories.js'
 import readingListRoutes from './routes/readingLists.js'
-import bestOfRoutes from './routes/bestOf.js'
 import comicIndexRoutes from './routes/comicIndex.js'
 import downloadRoutes from './routes/downloads.js'
 import libraryRoutes from './routes/library.js'
@@ -89,7 +88,6 @@ export async function buildServer(): Promise<App> {
   await app.register(arcRoutes)
   await app.register(storyRoutes)
   await app.register(readingListRoutes)
-  await app.register(bestOfRoutes)
   await app.register(comicIndexRoutes)
   await app.register(libraryRoutes)
   await app.register(downloadRoutes)

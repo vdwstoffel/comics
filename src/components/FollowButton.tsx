@@ -4,10 +4,15 @@ import { api } from '../api'
 
 interface FollowButtonProps {
   /** How to start following, which is how each kind is addressed by the api. */
-  target: { kind: 'volume'; editionId: number } | { kind: 'arc'; name: string } | { kind: 'list'; listId: number }
+  target:
+    | { kind: 'volume'; editionId: number }
+    | { kind: 'arc'; name: string }
+    | { kind: 'list'; listId: number }
+    | { kind: 'story'; storyId: number }
   /**
    * The id the follow is stored under - the edition id for a volume, Comic Vine's arc id
-   * for an arc, the file's id for a reading list - or null when the page does not know it
+   * for an arc, the file's id for a reading list, the first issue's Comic Vine id for a
+   * story of a best-of - or null when the page does not know it
    * yet. Null means the button can offer to follow but cannot claim the thing is already
    * followed.
    */
@@ -41,7 +46,9 @@ export default function FollowButton({ target, refId, unavailable }: FollowButto
       ? api.followVolume(target.editionId)
       : target.kind === 'arc'
         ? api.followArc(target.name)
-        : api.followList(target.listId)),
+        : target.kind === 'story'
+          ? api.followStory(target.storyId)
+          : api.followList(target.listId)),
     onSettled: refresh,
   })
   const stop = useMutation({

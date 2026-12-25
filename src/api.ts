@@ -442,6 +442,8 @@ export interface ApiReadingListSummary {
   length: ListLength
   total: number
   read: number
+  /** A character's best stories, counted by the story - finished is every issue read. Null for a list. */
+  stories: { total: number; read: number } | null
   /** The comic to open next - once you have started, and only when it is one you have. */
   next: { bookId: number; label: string } | null
 }
@@ -463,24 +465,19 @@ export interface ApiListSection {
 export interface ApiListPhase {
   name: string
   note: string | null
+  /** A best-of's story only: its teaser, like the back of the book. */
+  teaser: string | null
+  /** A best-of's story only: Comic Vine's cover for its first issue. */
+  cover: string | null
+  /** A best-of's story only: what Follow stores it under. Null for a list's phase. */
+  storyId: number | null
   sections: ApiListSection[]
 }
 
 export interface ReadingListsResponse { lists: ApiReadingListSummary[] }
 
-/** One of a series' best stories: its issues in reading order, other series' parts and all. */
-export interface ApiBestOfStory {
-  name: string
-  description: string | null
-  cover: string | null
-  issues: ApiArcIssue[]
-}
-
-/** A series' best-of. No stories means the series has none, and the page draws no tab. */
-export interface BestOfResponse {
-  sources: Array<{ name: string; url: string }>
-  stories: ApiBestOfStory[]
-}
+/** A ranking a best-of's stories were picked from. */
+export interface ApiBestOfSource { name: string; url: string }
 
 /**
  * A whole list, every tie-in marked, which is how the page draws it whatever the length.
@@ -497,6 +494,8 @@ export interface ReadingListResponse {
     years: string | null
     description: string | null
     cover: string | null
+    /** Set on a character's best stories: each phase is then a story of its own. */
+    bestOf: { sources: ApiBestOfSource[] } | null
   }
   length: ListLength
   hasExtras: boolean
@@ -624,11 +623,12 @@ export type FilterState = 'unread' | 'read'
 
 export type FollowState = 'wanted' | 'supplied' | 'dormant' | 'caught-up'
 
-export type FollowKind = 'volume' | 'arc' | 'list'
+export type FollowKind = 'volume' | 'arc' | 'list' | 'story'
 
 export interface ApiFollow {
   kind: FollowKind
-  /** The edition id for a volume; Comic Vine's arc id for an arc; the file's id for a list. */
+  /** The edition id for a volume; Comic Vine's arc id for an arc; the file's id for a list;
+   *  the first issue's Comic Vine id for a story of a best-of. */
   refId: number
   name: string
   state: FollowState
@@ -659,7 +659,8 @@ export interface ApiFollow {
     lastHeldNumber?: number | null
   }
   /** Only on a reading-list follow: where its page is, and its comics in reading order -
-   *  in the length it is read in - for finding them among your unread ones. */
+   *  in the length it is read in - for finding them among your unread ones. A story of a
+   *  best-of carries the same: the best-of's page, and the story's own comics. */
   list?: { slug: string; issueIds: number[] }
 }
 
@@ -1076,9 +1077,6 @@ export const api = {
   /** A gap in a reading list. Where it lands is the server's decision, as for an arc. */
   downloadListIssue: (cvIssueId: number, indexId?: number) =>
     json<QueuedResponse>(`/api/lists/issues/${cvIssueId}/download`, pickedRowPost(indexId)),
-  getBestOf: (series: string) => json<BestOfResponse>(`/api/series/${encodeURIComponent(series)}/best-of`),
-  downloadBestOfIssue: (cvIssueId: number, indexId?: number) =>
-    json<QueuedResponse>(`/api/best-of/issues/${cvIssueId}/download`, pickedRowPost(indexId)),
   resolveCharacter: (bookId: string | number, name: string) =>
     json<CharacterRef>(`/api/books/${bookId}/character?name=${encodeURIComponent(name)}`),
   getCharacterPage: (id: number) => json<CharacterPage>(`/api/characters/${id}`),
@@ -1268,6 +1266,13 @@ export const api = {
     json<{ follow: ApiFollowRef }>('/api/follows', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ kind: 'list', listId, length }),
+    }),
+
+  /** A story of a best-of, which is followed on its own - never the whole best-of. */
+  followStory: (storyId: number) =>
+    json<{ follow: ApiFollowRef }>('/api/follows', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ kind: 'story', storyId }),
     }),
 
   unfollow: (kind: FollowKind, refId: number) =>

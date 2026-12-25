@@ -36,6 +36,12 @@ interface PhaseHeading {
   name: string
   /** What a reader should know going in - "the story jumps forward eight months". */
   note?: string
+  /** A best-of's story only: its teaser, like the back of the book. */
+  teaser?: string
+  /** A best-of's story only: Comic Vine's cover for its first issue. */
+  cover?: string
+  /** A best-of's story only: what a follow of it is stored under - see bestOfStories. */
+  storyId?: number
 }
 
 /**
@@ -59,6 +65,13 @@ export interface ReadingList {
   /** Comic Vine's cover for the list's first issue, for the shelf tile. */
   cover?: string
   phases: ReadingListPhase[]
+  /**
+   * Set on a character's best stories (server/bestOf), which sit on the shelf beside the
+   * lists: each phase is then a story of its own rather than a stretch of one, so the page
+   * draws them as paperbacks, and it is followed a story at a time rather than whole (see
+   * bestOfStories). Holds the rankings they were picked from, credited on the page.
+   */
+  bestOf?: { sources: Array<{ name: string; url: string }> }
 }
 
 /** Core is the story; Full is the story with its tie-ins. */

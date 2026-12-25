@@ -68,7 +68,7 @@ export default function Home() {
       const group = runOf(held)
       return <VolumeGroupTile group={group} showCount={false} story={stories.lines[tileAnchor(group) ?? '']} coverOpens="page" />
     }
-    if (follow.kind === 'list' && follow.list) {
+    if (follow.list) {
       return <ContinueListTile name={follow.name} slug={follow.list.slug} books={held} />
     }
     // An arc opens its page, as everywhere: only that page knows the running order,

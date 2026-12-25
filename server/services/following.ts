@@ -14,6 +14,8 @@ import { getArcOrder } from '../models/arcOrder.js'
 import { applySavedOrder } from '../lib/arcOrder.js'
 import { ownedIssueIds } from '../models/arcs.js'
 import { getReadingListById, getListLength, issuesIn, listsHolding } from '../models/readingLists.js'
+import type { ReadingListIssue } from '../readingLists/types.js'
+import { findStory, storiesHolding } from '../models/bestOfStories.js'
 import type { CvArcIssue, CvVolumeIssue } from '../lib/comicvine.js'
 import { startIssueDownload, issueLabel } from './issueDownload.js'
 import { fetchSourcePage } from '../lib/comicIndexSource.js'
@@ -49,6 +51,7 @@ export type FollowOutcome =
  */
 export function nextWantedIssue(db: Db, follow: Follow): FollowOutcome {
   if (follow.kind === 'volume') return volumeOutcome(db, follow)
+  if (follow.kind === 'story') return storyOutcome(db, follow)
   return follow.kind === 'arc' ? arcOutcome(db, follow) : listOutcome(db, follow)
 }
 
@@ -134,13 +137,31 @@ function arcOutcome(db: Db, follow: Follow): FollowOutcome {
  */
 function listOutcome(db: Db, follow: Follow): FollowOutcome {
   const list = getReadingListById(follow.refId)
-  if (!list) return { state: 'unresolved' }
+  // A best-of is followed a story at a time, never whole; a follow of one is let go.
+  if (!list || list.bestOf) return { state: 'unresolved' }
 
   const issues = issuesIn(list, getListLength(db, list.id))
   const at = lastFinishedIndex(issues.map((i) => ({ id: i.cv })), finishedIssueIds(db))
   if (at === -1) return { state: 'dormant' }
+  return nextIssueOutcome(db, issues[at + 1])
+}
 
-  const next = issues[at + 1]
+/**
+ * A story picked from a best-of, walked as a list is - but it does not wait for you to
+ * begin it. Picking the story is the choice to read it, so its first issue is wanted at
+ * once. Its end is the end: nothing moves on to the story after it.
+ */
+function storyOutcome(db: Db, follow: Follow): FollowOutcome {
+  const found = findStory(follow.refId)
+  if (!found) return { state: 'unresolved' }
+
+  const { issues } = found.story
+  const at = lastFinishedIndex(issues.map((i) => ({ id: i.cv })), finishedIssueIds(db))
+  return nextIssueOutcome(db, issues[at + 1])
+}
+
+/** What a list or a story wants of its next issue: nothing past the end, nothing you have. */
+function nextIssueOutcome(db: Db, next: ReadingListIssue | undefined): FollowOutcome {
   if (!next) return { state: 'caught-up' }
   if (ownedIssueIds(db).has(next.cv)) return { state: 'supplied' }
 
@@ -210,7 +231,7 @@ export async function attemptFollow(
 
 /**
  * Attempt every follow this comic belongs to: the run it sits in, any arc it carries a tag
- * for, and any reading list holding it. Arcs are matched on the tag's Comic Vine id rather
+ * for, and any reading list or best-of story holding it. Arcs are matched on the tag's Comic Vine id rather
  * than its name - an arc follow is stored under that id, and names get restated by
  * re-matching.
  *
@@ -231,12 +252,15 @@ export async function attemptFollowsForBook(
       .filter((t) => t.kind === 'story_arc' && t.extId != null)
       .map((t) => t.extId as number),
   )
-  // A list holds an issue by its Comic Vine id, so a comic never matched has no list to be in.
+  // A list or a story holds an issue by its Comic Vine id, so a comic never matched has no
+  // list or story to be in.
   const listIds = new Set(book.comicvineId == null ? [] : listsHolding(book.comicvineId).map((l) => l.id))
-  if (arcIds.size > 0 || listIds.size > 0) {
+  const storyIds = new Set(book.comicvineId == null ? [] : storiesHolding(book.comicvineId))
+  if (arcIds.size > 0 || listIds.size > 0 || storyIds.size > 0) {
     for (const follow of listFollows(app.db)) {
       if (follow.kind === 'arc' && arcIds.has(follow.refId)) due.push(follow)
       if (follow.kind === 'list' && listIds.has(follow.refId)) due.push(follow)
+      if (follow.kind === 'story' && storyIds.has(follow.refId)) due.push(follow)
     }
   }
 
@@ -343,8 +367,8 @@ async function refreshCaughtUp(app: App, follows: Follow[], limit: number): Prom
           cacheVolumeIssues(app.db, volumeId, await cv.listVolumeIssues(volumeId))
         }
       } else if (follow.kind === 'arc') {
-        // A reading list falls through untouched: it only changes when its file does, so
-        // Comic Vine has nothing fresher to say about it.
+        // A reading list or a story falls through untouched: it only changes when its file
+        // does, so Comic Vine has nothing fresher to say about it.
         if (getCachedArc(app.db, follow.refId, ARC_CACHE_MAX_AGE_MS)) continue
         spent++
         cacheArc(app.db, follow.refId, await cv.getStoryArc(follow.refId))

@@ -1,21 +1,27 @@
 ---
 name: best-of
-description: Use when the user asks Comix for a character's best stories ("the best Batman stories", "top X-Men comics"), for a story featuring someone ("give me a Spider-Man story with Carnage", "a good Venom story"), or wants a story added to, dropped from or moved on a series page's Best of tab.
+description: Use when the user asks Comix for a character's best stories ("the best Batman stories", "top X-Men comics"), for a story featuring someone ("give me a Spider-Man story with Carnage", "a good Venom story"), or wants a story added to, dropped from or moved in a "Best of" on the Reading Lists shelf.
 ---
 
 # Best of
 
-A series page (`/series/:name`) has **Issues | Best of** tabs when any best story ran in
-that series. Stories live in code, one file per character ranked
+Each character's best stories are one row, "Best of Spider-Man", under the **Best of** tab
+of the Reading Lists shelf (`/lists?pub=best`), after the universe tabs.
+Its page (`/lists/best-of-spider-man`) draws every story as a paperback, in the order they
+came out, with the rankings credited. Stories live in code, one file per character ranked
 (`scripts/best-of/spider-man.json` → `server/bestOf/spiderMan.ts`), and every value in
 an entry is Comic Vine's, copied by a script. Never type a volume, number or date.
 
-**A story shows where its issues are filed, not where it was ranked.** `storiesFor`
-(`server/models/bestOf.ts`) puts it on every series one of its issues is in, or would be
-filed in by its Comic Vine volume name. Kraven's Last Hunt shows on Amazing, Web of and
-Spectacular; The Death of Jean DeWolff on Spectacular only. A series the user holds
-nothing of has no page, so its stories appear the day they collect it. You never pick a
-page; you pick the right issues.
+Under the hood a best-of is a reading list: `asReadingList` (`server/bestOf/asReadingList.ts`)
+turns it into one phase per story with `bestOf` set, and `server/readingLists/index.ts`
+puts it among the lists. So its id and slug share the lists' space.
+
+**Each story has a Follow of its own; the best-of as a whole is never followed** ("I want
+to pick a story to follow"). A followed story wants its first issue at once, fetches the
+rest as it is read, and stops at its end - it never moves on to the next story. A story's
+follow is stored under its first issue's Comic Vine id (`server/models/bestOfStories.ts`),
+so changing which issue a story starts with drops any follow of it. Series pages and issue
+pages don't show best-ofs.
 
 ## Two kinds of request
 
@@ -47,7 +53,7 @@ question). Show the picks and what is left out, with source counts.
 ## 2. A story featuring someone
 
 "A Spider-Man story with Carnage" is a request for the best-regarded story of that kind,
-added to the character's file so it shows up on its series pages.
+added to the character's file so it shows up in their Best of.
 
 1. Check what exists. Is the story already in a best-of draft? Is it a reading list
    (`server/readingLists/`, e.g. Absolute Carnage)? If so, say so; don't add a copy
@@ -62,12 +68,16 @@ added to the character's file so it shows up on its series pages.
 ## 3. Write the draft and the module
 
 ```json
-{ "subject": "Spider-Man", "exportName": "spiderMan",
+{ "id": 1001, "slug": "best-of-spider-man", "subject": "Spider-Man", "universe": "Marvel",
+  "exportName": "spiderMan",
   "sources": [{ "name": "IGN", "url": "https://..." }],
   "stories": [{ "name": "Kraven's Last Hunt", "description": "…",
     "issues": [{ "cv": 28701, "series": "Web of Spider-Man", "number": "31" }] }] }
 ```
 
+- **A new file takes the next free id from 1001 up** (Spider-Man 1001, Batman 1002), never
+  one a reading list has, and never changed once it ships. Its slug is `best-of-<character>`, and its universe is the Reading Lists tab
+  (`Marvel`, `DC Comics`).
 - **Stories are listed in the order their first issues came out**, and the issues in
   reading order. Where reading order and cover dates disagree, follow the cover dates:
   The Wedding! (Sep 1987) is listed before Kraven's Last Hunt (Oct 1987).
@@ -95,14 +105,12 @@ added to the character's file so it shows up on its series pages.
 
 ## 4. Ship it
 
-1. `npm run typecheck`, then `npx vitest run test/best-of-files.test.ts test/routes-best-of.test.ts`.
+1. `npm run typecheck`, then `npx vitest run test/best-of-files.test.ts test/reading-list-files.test.ts test/best-of.test.ts`.
 2. Commit on a branch and rebuild (`docker compose up -d --build`, after the usual check
    that nothing is uploading).
-3. Check the live route for each series page a story should land on:
-   `curl 'http://192.168.129.11:8090/api/series/<name>/best-of'`.
+3. Check the live route: `curl 'http://localhost:8090/api/lists/<slug>'` on the box.
 4. Tell the user:
    - the stories added, with issues and source counts;
-   - which series pages each one shows on, and which of those pages they don't have yet;
    - what was left out and why;
    - any range you chose between.
 
@@ -110,7 +118,6 @@ added to the character's file so it shows up on its series pages.
 
 | Mistake | Instead |
 |---|---|
-| A story with no issue in a title put on that title's page by hand | Placement follows the issues; check with the route |
 | Only the main title's issues of a crossover | The full story, other series' chapters in place |
 | One guide's list taken whole | Several rankings, tallied |
 | A ranking's "Vol. 2 #612" taken literally | Check Comic Vine's volume; the script's warnings catch it |

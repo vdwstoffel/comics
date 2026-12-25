@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest'
 import { BEST_OF } from '../server/bestOf/index.js'
+import { READING_LISTS } from '../server/readingLists/index.js'
 
 // The best-ofs themselves, not a fixture: a best-of is a file Claude writes, and this is
 // what stops a bad one at the merge rather than on the page. The typechecker has already
@@ -29,7 +30,7 @@ test.each(each)('%s holds each issue once', (_subject, bestOf) => {
   expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
 })
 
-// The tab reads in the order the stories came out, which is the order they are listed.
+// The page reads in the order the stories came out, which is the order they are listed.
 test.each(each)('%s lists its stories in the order they came out', (_subject, bestOf) => {
   const dates = bestOf.stories.map((s) => s.issues[0].coverDate ?? '')
   expect(dates).toEqual([...dates].sort())
@@ -41,4 +42,12 @@ test.each(each)('%s names every issue the way a download needs', (_subject, best
     expect(issue.number, `${issue.cv}`).not.toBe('')
     expect(Number.isInteger(issue.volumeId), `${issue.cv}`).toBe(true)
   }
+})
+
+// Each is a row on the Reading Lists shelf, read and followed as a list is - so its id and
+// slug share the lists' space, which reading-list-files.test.ts keeps free of collisions.
+test.each(each)('%s is on the Reading Lists shelf, under a universe', (_subject, bestOf) => {
+  const list = READING_LISTS.find((l) => l.id === bestOf.id)
+  expect(list).toMatchObject({ slug: bestOf.slug, name: `Best of ${bestOf.subject}`, universe: bestOf.universe })
+  expect(['Marvel', 'DC Comics', 'Star Wars']).toContain(bestOf.universe)
 })

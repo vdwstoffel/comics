@@ -3,7 +3,10 @@ import type { BestOf } from './types.js'
 // Written by scripts/reading-list-entries.ts from scripts/best-of/batman.json and Comic Vine.
 // Change the draft and write it again; never edit the entries.
 export const batman: BestOf = {
+  id: 1002,
+  slug: 'best-of-batman',
   subject: 'Batman',
+  universe: 'DC Comics',
   sources: [
     { name: 'GamesRadar', url: 'https://www.gamesradar.com/comics/dc-comics/best-batman-comics/' },
     { name: 'Complex', url: 'https://www.complex.com/pop-culture/a/jason-serafino/the-25-best-batman-comics-of-all-time' },

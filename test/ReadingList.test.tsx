@@ -420,3 +420,89 @@ test('two runs of one name are told apart by the year they start', () => {
   ], 'Test List')
   expect(story.map((r) => r.name)).toEqual(['Avengers (1997)', 'Avengers (2013)'])
 })
+
+// --- Best of ---------------------------------------------------------------------------
+
+// A character's best stories, served as a list whose phases are stories. You are part-way
+// through Kraven's Last Hunt, so its next issue is where Continue goes.
+const BEST_OF = {
+  list: {
+    id: 1001, slug: 'best-of-spider-man', name: 'Best of Spider-Man', universe: 'Marvel', years: '1965–1987',
+    description: 'Picked from 2 published rankings, each story told in full.', cover: null,
+    bestOf: { sources: [{ name: 'IGN', url: 'https://ign/best' }, { name: 'CBR', url: 'https://cbr/best' }] },
+  },
+  length: 'core',
+  hasExtras: false,
+  next: { core: 9031, full: 9031 },
+  phases: [
+    {
+      name: 'The Master Planner', note: null, teaser: 'Doctor Octopus is back.', cover: 'https://cv/31.jpg', storyId: 31, sections: one([
+        { id: 31, number: '31', volumeName: 'The Amazing Spider-Man', coverDate: '1965-12-01', owned: false, match: null, extra: false },
+      ]),
+    },
+    {
+      name: "Kraven's Last Hunt", note: null, teaser: 'Kraven has one hunt left.', cover: 'https://cv/web-31.jpg', storyId: 293, sections: one([
+        { id: 293, number: '293', volumeName: 'The Amazing Spider-Man', coverDate: '1987-10-01', owned: true, bookId: 5, readState: 'read', extra: false },
+        { id: 9031, number: '31', volumeName: 'Web of Spider-Man', coverDate: '1987-10-01', owned: true, bookId: 6, readState: 'unread', extra: false },
+      ]),
+    },
+  ],
+} as unknown as Served
+
+test('a best-of draws its stories as paperbacks, and credits the rankings', async () => {
+  stub(BEST_OF)
+  draw()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Best of Spider-Man' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: "Kraven's Last Hunt" })).toBeInTheDocument()
+  expect(screen.getByText('Kraven has one hunt left.')).toBeInTheDocument()
+  // Dated by its first issue's cover, and counted in what you have read of it.
+  expect(screen.getByText('Oct 1987')).toBeInTheDocument()
+  expect(screen.getByText('1 of 2 read')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'IGN' })).toHaveAttribute('href', 'https://ign/best')
+  expect(screen.getByRole('link', { name: 'CBR' })).toHaveAttribute('href', 'https://cbr/best')
+  // No phase bars.
+  expect(screen.queryByRole('button', { name: /^The Master Planner/ })).not.toBeInTheDocument()
+})
+
+// "I don't want to follow all stories, I want to pick a story to follow."
+test('each story has a Follow of its own, and the best-of as a whole has none', async () => {
+  stub(BEST_OF)
+  draw()
+  const kraven = await screen.findByRole('region', { name: "Kraven's Last Hunt" })
+  const planner = screen.getByRole('region', { name: 'The Master Planner' })
+  await waitFor(() => expect(within(kraven).getByRole('button', { name: 'Follow' })).toBeEnabled())
+  expect(within(planner).getByRole('button', { name: 'Follow' })).toBeInTheDocument()
+  // One per story, and no other.
+  expect(screen.getAllByRole('button', { name: 'Follow' })).toHaveLength(2)
+
+  fireEvent.click(within(kraven).getByRole('button', { name: 'Follow' }))
+  await waitFor(() => expect(sent).toContainEqual({ method: 'POST', url: '/api/follows', body: { kind: 'story', storyId: 293 } }))
+})
+
+test("a best-of continues inside the story you are in, and marks it", async () => {
+  stub(BEST_OF)
+  draw()
+  expect(await screen.findByRole('link', { name: 'Continue · Web of Spider-Man #31' })).toHaveAttribute('href', '/read/6')
+  const kraven = screen.getByRole('region', { name: "Kraven's Last Hunt" })
+  expect(within(kraven).getByText("You're here")).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'The Master Planner' })).queryByText("You're here")).not.toBeInTheDocument()
+})
+
+// Between stories there is nothing next: the next story is yours to pick.
+test('between stories a best-of offers no Continue', async () => {
+  stub({ ...BEST_OF, next: { core: null, full: null } })
+  draw()
+  await screen.findByRole('heading', { name: "Kraven's Last Hunt" })
+  expect(screen.queryByRole('link', { name: /Continue/ })).not.toBeInTheDocument()
+  expect(screen.queryByText("You're here")).not.toBeInTheDocument()
+})
+
+// Another series' part of the story is one of its chapters, in its place.
+test("a story's issues open under More, another series' chapter among them", async () => {
+  stub(BEST_OF)
+  draw()
+  const kraven = await screen.findByRole('region', { name: "Kraven's Last Hunt" })
+  fireEvent.click(within(kraven).getByRole('button', { name: 'More' }))
+  expect(await within(kraven).findByText('Web of Spider-Man #31')).toBeInTheDocument()
+  expect(within(kraven).getByText('The Amazing Spider-Man #293')).toBeInTheDocument()
+})

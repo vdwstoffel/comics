@@ -3,7 +3,10 @@ import type { BestOf } from './types.js'
 // Written by scripts/reading-list-entries.ts from scripts/best-of/spider-man.json and Comic Vine.
 // Change the draft and write it again; never edit the entries.
 export const spiderMan: BestOf = {
+  id: 1001,
+  slug: 'best-of-spider-man',
   subject: 'Spider-Man',
+  universe: 'Marvel',
   sources: [
     { name: 'IGN', url: 'https://www.ign.com/articles/the-28-greatest-spider-man-stories' },
     { name: 'GamesRadar', url: 'https://www.gamesradar.com/best-spider-man-stories/' },

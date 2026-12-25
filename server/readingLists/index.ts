@@ -1,4 +1,6 @@
 import type { ReadingList } from './types.js'
+import { BEST_OF } from '../bestOf/index.js'
+import { asReadingList } from '../bestOf/asReadingList.js'
 import { hickmansAvengers } from './hickmansAvengers.js'
 import { kingInBlack } from './kingInBlack.js'
 import { infinityGauntlet } from './infinityGauntlet.js'
@@ -27,8 +29,10 @@ import { queenInBlack } from './queenInBlack.js'
 import { batmanBadSeeds } from './batmanBadSeeds.js'
 
 /**
- * Every reading list the app knows. A new list is a new module beside this one, added
- * here - see .claude/skills/reading-list for how one is written.
+ * Every reading list the app knows, and after them every character's best stories, which
+ * sit on the same shelf and are read and followed the same way (see asReadingList). A new
+ * list is a new module beside this one, added here - see .claude/skills/reading-list for
+ * how one is written, and .claude/skills/best-of for a best-of.
  */
 export const READING_LISTS: ReadingList[] = [
   hickmansAvengers,
@@ -57,4 +61,5 @@ export const READING_LISTS: ReadingList[] = [
   darkNightsMetal,
   queenInBlack,
   batmanBadSeeds,
+  ...BEST_OF.map(asReadingList),
 ]

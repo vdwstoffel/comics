@@ -10,7 +10,7 @@ import type { PickedRowBody } from './issueDownload.js'
 import type { App, Db } from '../types.js'
 
 /**
- * An issue of a story written down in code - a reading list's, or a series' best-of - as
+ * An issue of a story written down in code - a reading list's, or a character's best-of - as
  * a page draws it, in the arc page's own terms: an owned issue carries its book and read
  * state, a missing one its match, so every story page shares the one tile.
  */

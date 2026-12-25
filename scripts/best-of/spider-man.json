@@ -1,5 +1,8 @@
 {
+ "id": 1001,
+ "slug": "best-of-spider-man",
  "subject": "Spider-Man",
+ "universe": "Marvel",
  "exportName": "spiderMan",
  "sources": [
   {

@@ -7,13 +7,16 @@ import { getComicVineKey } from '../models/settings.js'
 import { findLiveByIssue } from '../models/downloadQueue.js'
 import { resolveArcId } from '../services/arcIdentity.js'
 import { getReadingListById, getListLength, setListLength, issuesIn } from '../models/readingLists.js'
+import { findStory } from '../models/bestOfStories.js'
 import type { ListLength } from '../readingLists/types.js'
 import { nextWantedIssue, attemptFollow } from '../services/following.js'
 import { lastReadReader } from '../services/followLastRead.js'
 import { fetchSourcePage } from '../lib/comicIndexSource.js'
 import type { App } from '../types.js'
 
-interface FollowBody { kind?: string; editionId?: number; name?: string; listId?: number; length?: unknown }
+interface FollowBody {
+  kind?: string; editionId?: number; name?: string; listId?: number; length?: unknown; storyId?: number
+}
 interface FollowParams { kind: string; refId: string }
 
 export interface FollowRouteOpts {
@@ -21,7 +24,7 @@ export interface FollowRouteOpts {
   fetchPage?: (url: string) => Promise<string>
 }
 
-const KINDS: FollowKind[] = ['volume', 'arc', 'list']
+const KINDS: FollowKind[] = ['volume', 'arc', 'list', 'story']
 const isKind = (v: unknown): v is FollowKind => KINDS.includes(v as FollowKind)
 
 const LENGTHS: ListLength[] = ['core', 'full']
@@ -68,7 +71,10 @@ export default async function followRoutes(app: App, opts: FollowRouteOpts = {})
       // A list's comics are known only by Comic Vine id, and the shelf has to find them
       // among your unread ones to draw the tile - in the order the list reads, so the
       // cover is the next one up. `unresolved` above already dropped a list that is gone.
+      // A story of a best-of is drawn the same way, as a list of its own issues that
+      // opens the best-of's page.
       const list = follow.kind === 'list' ? getReadingListById(follow.refId) : undefined
+      const story = follow.kind === 'story' ? findStory(follow.refId) : undefined
 
       views.push({
         kind: follow.kind,
@@ -90,6 +96,9 @@ export default async function followRoutes(app: App, opts: FollowRouteOpts = {})
           : {}),
         ...(list
           ? { list: { slug: list.slug, issueIds: issuesIn(list, getListLength(app.db, list.id)).map((i) => i.cv) } }
+          : {}),
+        ...(story
+          ? { list: { slug: story.bestOf.slug, issueIds: story.story.issues.map((i) => i.cv) } }
           : {}),
         ...(outcome.state === 'wanted'
           ? {
@@ -115,9 +124,10 @@ export default async function followRoutes(app: App, opts: FollowRouteOpts = {})
   })
 
   /**
-   * Follow a run, an arc or a reading list, each addressed the way it is addressed
-   * everywhere else: a volume by its edition id, an arc by the name its page is reached
-   * under, a list by the id its file declares.
+   * Follow a run, an arc, a reading list or a story of a best-of, each addressed the way
+   * it is addressed everywhere else: a volume by its edition id, an arc by the name its page
+   * is reached under, a list by the id its file declares, a story by its first issue's Comic
+   * Vine id.
    *
    * Attempts once on the way out. Following a run you are already part-way through
    * should do the obvious thing immediately rather than making you re-read an issue to
@@ -125,7 +135,7 @@ export default async function followRoutes(app: App, opts: FollowRouteOpts = {})
    */
   app.post<{ Body: FollowBody }>('/api/follows', async (req, reply) => {
     const body = req.body || {}
-    if (!isKind(body.kind)) return reply.code(400).send({ error: 'follow a volume, an arc or a reading list' })
+    if (!isKind(body.kind)) return reply.code(400).send({ error: 'follow a volume, an arc, a reading list or a story' })
 
     let follow: Follow
     if (body.kind === 'volume') {
@@ -141,12 +151,18 @@ export default async function followRoutes(app: App, opts: FollowRouteOpts = {})
     } else if (body.kind === 'list') {
       const list = getReadingListById(Number(body.listId))
       if (!list) return reply.code(404).send({ error: 'no such reading list' })
+      // You pick a story of a best-of to follow, never the whole of it.
+      if (list.bestOf) return reply.code(400).send({ error: 'follow one of its stories instead' })
       // A list is followed in a length, and following it again in the other one is how
       // you switch. Saved before the attempt below, which has to queue from it.
       const length = body.length ?? 'core'
       if (!isLength(length)) return reply.code(400).send({ error: "length is 'core' or 'full'" })
       setListLength(app.db, list.id, length)
       follow = addFollow(app.db, 'list', list.id, list.name)
+    } else if (body.kind === 'story') {
+      const found = findStory(Number(body.storyId))
+      if (!found) return reply.code(404).send({ error: 'no such story' })
+      follow = addFollow(app.db, 'story', Number(body.storyId), found.story.name)
     } else {
       const name = (body.name ?? '').trim()
       if (!name) return reply.code(400).send({ error: 'which arc?' })
@@ -167,7 +183,7 @@ export default async function followRoutes(app: App, opts: FollowRouteOpts = {})
 
   app.delete<{ Params: FollowParams }>('/api/follows/:kind/:refId', async (req, reply) => {
     const { kind, refId } = req.params
-    if (!isKind(kind)) return reply.code(400).send({ error: 'follow a volume, an arc or a reading list' })
+    if (!isKind(kind)) return reply.code(400).send({ error: 'follow a volume, an arc, a reading list or a story' })
     if (!removeFollow(app.db, kind, Number(refId))) {
       return reply.code(404).send({ error: 'not following that' })
     }

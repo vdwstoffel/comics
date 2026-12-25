@@ -2,6 +2,7 @@ import { listEditions } from '../models/editions.js'
 import { runsByAnnual, runOfAnnual } from '../models/shelves.js'
 import { getCachedArc } from '../models/arcCache.js'
 import { getReadingListById, getListLength, issuesIn } from '../models/readingLists.js'
+import { findStory } from '../models/bestOfStories.js'
 import type { Follow } from '../models/follows.js'
 import type { Db } from '../types.js'
 
@@ -13,8 +14,8 @@ import type { Db } from '../types.js'
  * follow by its last save put a run you had only opened at the top. `completed_at` stamps
  * the moment a comic became finished and holds it while it stays so.
  *
- * A run counts the annuals it has taken in, as its tile on the shelf does; an arc and a
- * list count every comic of theirs you hold, by Comic Vine id, whatever run it is in.
+ * A run counts the annuals it has taken in, as its tile on the shelf does; an arc, a list
+ * and a story count every comic of theirs you hold, by Comic Vine id, whatever run it is in.
  *
  * Built once for the whole list - the progress table is read in one pass - and asked per
  * follow. Null for a follow with nothing finished in it.
@@ -58,6 +59,10 @@ export function lastReadReader(db: Db): (follow: Follow) => string | null {
     if (follow.kind === 'arc') {
       const cached = getCachedArc(db, follow.refId, Infinity)
       return cached ? latestOf(cached.arc.issues.map((i) => i.id)) : null
+    }
+    if (follow.kind === 'story') {
+      const found = findStory(follow.refId)
+      return found ? latestOf(found.story.issues.map((i) => i.cv)) : null
     }
     const list = getReadingListById(follow.refId)
     return list ? latestOf(issuesIn(list, getListLength(db, list.id)).map((i) => i.cv)) : null

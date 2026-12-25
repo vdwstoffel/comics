@@ -4738,6 +4738,58 @@ textarea.input:hover:not(:focus) {
   padding: 0;
 }
 
+/* A group of the shelf - Reading, Not started, Finished - as a panel of its own, so where
+   one ends and the next begins can be seen at a glance down a long page. */
+.list-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px 24px 6px;
+}
+
+.list-group + .list-group {
+  margin-top: 24px;
+}
+
+/* The group's name, big enough to find while scrolling, with how many lists are in it. */
+.list-group__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.list-group__title {
+  margin: 0;
+  color: var(--text);
+  /* A clear step above the lists' own names (1.375rem), at every width. */
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.list-group__count {
+  min-width: 26px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--elevated);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .list-group {
+    padding: 2px 16px 4px;
+  }
+
+  .list-group__title {
+    font-size: 1.625rem;
+  }
+}
+
 /* A row's hover fill reaches 12px past the text on each side, inside the page's own
    gutter (16px at its narrowest), so the text stays aligned with the title above. */
 .list-shelf__item {
@@ -4760,7 +4812,7 @@ textarea.input:hover:not(:focus) {
 
 .list-shelf__item:hover,
 .list-shelf__item:has(.list-shelf__link:focus-visible) {
-  background: var(--surface);
+  background: var(--elevated);
 }
 
 .list-shelf__item:has(.list-shelf__link:focus-visible) {
@@ -4801,6 +4853,12 @@ textarea.input:hover:not(:focus) {
   color: var(--muted);
   font-size: 0.875rem;
   margin: 6px 0 0;
+}
+
+/* A list you have finished steps back, so the ones still to read are what the eye finds. */
+.list-shelf__item--finished .list-shelf__name,
+.list-shelf__item--finished .list-shelf__deck {
+  color: var(--muted);
 }
 
 /* A step down from the name, so the eye lands on what the story is called first. */
@@ -5548,7 +5606,7 @@ textarea.input:hover:not(:focus) {
   margin-top: 32px;
 }
 
-/* Where a series' best-of picks come from: one quiet line over the stories, linking each
+/* Where a best-of's picks come from: one quiet line over the stories, linking each
    ranking so the choice can be checked rather than taken on trust. */
 .best-of__credits {
   color: var(--muted);

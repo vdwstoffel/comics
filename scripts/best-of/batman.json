@@ -1,5 +1,8 @@
 {
+ "id": 1002,
+ "slug": "best-of-batman",
  "subject": "Batman",
+ "universe": "DC Comics",
  "exportName": "batman",
  "sources": [
   {

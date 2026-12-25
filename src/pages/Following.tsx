@@ -65,7 +65,7 @@ function rowFor(
 ): { name: string; to?: string; meta: string | null; summary: string | null } {
   const to = volumeGroup ? shelfHref(volumeGroup)
     : follow.kind === 'arc' ? `/arcs/${encodeURIComponent(follow.name)}`
-      : follow.kind === 'list' && follow.list ? `/lists/${encodeURIComponent(follow.list.slug)}`
+      : follow.list ? `/lists/${encodeURIComponent(follow.list.slug)}`
         : follow.kind === 'volume' ? `/edition/${follow.refId}`
           : undefined
   if (!lead) {
@@ -82,7 +82,7 @@ function rowFor(
 }
 
 /** How the unfollow button names what it unfollows. */
-const KIND_NAMES: Record<FollowKind, string> = { volume: 'run', arc: 'story arc', list: 'reading list' }
+const KIND_NAMES: Record<FollowKind, string> = { volume: 'run', arc: 'story arc', list: 'reading list', story: 'story' }
 
 export default function Following() {
   useDocumentTitle('Following')
@@ -142,8 +142,9 @@ export default function Following() {
     const anchor = storyAnchor(follow, volumeGroup) ?? ''
     const story = stories.lines[anchor]
     // A list crosses series the way an arc does, so it is drawn as one: the deck of what
-    // you hold, opening the list rather than a comic.
-    const listGroup = follow.kind === 'list' && follow.list && held.length > 0
+    // you hold, opening the list rather than a comic. A best-of's story is drawn the same,
+    // opening its best-of.
+    const listGroup = follow.list && held.length > 0
       ? { name: follow.name, books: held, seriesCount: new Set(held.map((b) => b.editionId)).size }
       : undefined
     const tile = volumeGroup

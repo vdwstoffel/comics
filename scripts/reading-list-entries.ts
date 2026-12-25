@@ -20,7 +20,7 @@
  *       Drafts are kept in scripts/reading-lists/, so a list can be changed and rewritten.
  *
  *   npx tsx scripts/reading-list-entries.ts best-of <draft.json> <server/bestOf/x.ts>
- *       The same for a series' best-of: its stories, each read and checked the same way.
+ *       The same for a character's best-of: its stories, each read and checked the same way.
  *       Drafts are kept in scripts/best-of/.
  *
  * The key comes from COMICVINE_KEY, or is read - read-only - from the app's settings in
@@ -55,8 +55,14 @@ interface Draft {
 interface DraftSection { name: string; note?: string | null; issues: DraftIssue[] }
 
 interface BestOfDraft {
+  /** Shared with the reading lists' ids: fixed forever, since a follow is stored under it. */
+  id: number
+  /** The url: /lists/best-of-spider-man. */
+  slug: string
   /** Who the rankings are of: "Spider-Man". */
   subject: string
+  /** The Reading Lists tab it sits under: "Marvel", "DC Comics". */
+  universe: string
   exportName: string
   sources: Array<{ name: string; url: string }>
   stories: Array<{ name: string; description?: string; issues: DraftIssue[] }>
@@ -253,7 +259,10 @@ async function writeBestOf(draftPath: string, outPath: string): Promise<void> {
     `// Written by scripts/reading-list-entries.ts from ${draftPath} and Comic Vine.`,
     '// Change the draft and write it again; never edit the entries.',
     `export const ${draft.exportName}: BestOf = {`,
+    `  id: ${draft.id},`,
+    `  slug: ${quote(draft.slug)},`,
     `  subject: ${quote(draft.subject)},`,
+    `  universe: ${quote(draft.universe)},`,
     '  sources: [',
     ...draft.sources.map((s) => `    { name: ${quote(s.name)}, url: ${quote(s.url)} },`),
     '  ],',

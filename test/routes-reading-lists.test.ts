@@ -57,6 +57,8 @@ test('the shelf gives each list its size in both lengths, and where you are in t
       id: 7, slug: 'test-list', name: 'Test List', universe: 'Marvel', years: '2013',
       description: 'A story across two series.', cover: 'https://cv/cover.jpg',
       size: { core: 3, full: 6 }, length: 'core', total: 3, read: 0,
+      // A best-of's count of stories; a list has none.
+      stories: null,
       // Not started: an unread list is opened, not continued.
       next: null,
     }])

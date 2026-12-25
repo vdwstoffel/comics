@@ -9,6 +9,7 @@ import StoryIssueTile from '../components/StoryIssueTile'
 import FollowButton from '../components/FollowButton'
 import ListFollowButton from '../components/ListFollowButton'
 import ReadingStatusDialog from '../components/ReadingStatusDialog'
+import BestOf from '../components/BestOf'
 import { arcIssueLabel } from '../lib/arcIssueLabel'
 import { useBackLink } from '../lib/backOrigin'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
@@ -248,6 +249,11 @@ function Phase({ phase, open, here, length, nextId, listName, folds, onToggle }:
  * A reading list: a story across series, in a guide's order. The list is a file in the
  * code - see server/readingLists - so this page only reads it.
  *
+ * A character's best stories are on this page too, as "Best of Spider-Man": the same head
+ * and Continue, but each phase is a story that stands alone, so they are drawn as
+ * paperbacks - see BestOf - each with a Follow of its own in place of the page's, and
+ * Continue stays inside the story you are reading.
+ *
  * Every issue is drawn, the story's at full size and the tie-ins folded between them, so
  * which tie-ins you read is decided by opening them rather than by a setting. The length
  * you follow in - Core, or Full with every tie-in - decides only what is counted, what
@@ -307,14 +313,16 @@ export default function ReadingList() {
         {next?.owned && next.bookId != null && (
           <Link className="btn" to={`/read/${next.bookId}`}>Continue · {arcIssueLabel(next)}</Link>
         )}
-        {/* A list with no tie-ins has one length, so there is nothing to choose. */}
-        {data.hasExtras
+        {/* A list with no tie-ins has one length, so there is nothing to choose. A best-of
+            is followed a story at a time, beside each story, so it has no Follow here. */}
+        {!list.bestOf && (data.hasExtras
           ? <ListFollowButton listId={list.id} length={length} counts={counts} />
-          : <FollowButton target={{ kind: 'list', listId: list.id }} refId={list.id} />}
+          : <FollowButton target={{ kind: 'list', listId: list.id }} refId={list.id} />)}
         <button type="button" className="btn-ghost" onClick={() => setStatusOpen(true)}>Reading status</button>
       </div>
       {statusOpen && <ReadingStatusDialog listName={list.name} issues={all} onClose={() => setStatusOpen(false)} />}
-      {phases.map((phase, i) => {
+      {list.bestOf && <BestOf sources={list.bestOf.sources} stories={phases} nextId={nextId} />}
+      {!list.bestOf && phases.map((phase, i) => {
         const open = phasesToggled.get(phase.name) ?? i === herePhase
         return (
           <Phase

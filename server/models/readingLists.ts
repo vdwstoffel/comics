@@ -83,6 +83,36 @@ export function nextIssueIndex(issues: Array<{ cv: number }>, finishedIds: Set<n
   return at + 1
 }
 
+/**
+ * The best-of story you are part-way through - the earliest, if there are several - and
+ * your place in it, or undefined when you are in none. A story counts as done once its
+ * last issue is, as a run does (see nextIssueIndex).
+ */
+function storyInProgress(list: ReadingList, finishedIds: Set<number>): { story: number; at: number } | undefined {
+  return list.phases
+    .map((phase, story) => {
+      const issues = phaseIssues(phase)
+      return { story, at: nextIssueIndex(issues, finishedIds), size: issues.length }
+    })
+    .find((p) => p.at > 0 && p.at < p.size)
+}
+
+/**
+ * The issue to read next, for the page's Continue and the shelf's - by the rule a list's
+ * follow keeps, so the two never disagree. A list is one story, read from the issue after
+ * the last one you finished. A best-of is stories that each stand alone: Continue carries
+ * you through the one you are in, and once that is done it offers nothing - the next story
+ * is yours to pick.
+ */
+export function nextListIssue(list: ReadingList, length: ListLength, finishedIds: Set<number>): ReadingListIssue | undefined {
+  if (list.bestOf) {
+    const here = storyInProgress(list, finishedIds)
+    return here && phaseIssues(list.phases[here.story])[here.at]
+  }
+  const run = issuesIn(list, length)
+  return run[nextIssueIndex(run, finishedIds)]
+}
+
 export interface BookReadingList {
   slug: string
   name: string
@@ -96,10 +126,11 @@ export interface BookReadingList {
 /**
  * Where this issue falls in each list holding it, counted in each list's own active
  * length - the "47 of 92" on the issue's page. Lists are local, so this costs no request.
+ * A best-of is left out: its stories stand alone, so a place among all of them says nothing.
  */
 export function bookReadingLists(db: Db, cvIssueId: number | null | undefined): BookReadingList[] {
   if (cvIssueId == null) return []
-  return listsHolding(cvIssueId).map((list) => {
+  return listsHolding(cvIssueId).filter((list) => !list.bestOf).map((list) => {
     const run = issuesIn(list, getListLength(db, list.id))
     const at = run.findIndex((i) => i.cv === cvIssueId)
     return {

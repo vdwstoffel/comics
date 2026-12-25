@@ -1,10 +1,13 @@
 import type { Db } from '../types.js'
 
-export type FollowKind = 'volume' | 'arc' | 'list'
+export type FollowKind = 'volume' | 'arc' | 'list' | 'story'
 
 export interface Follow {
   kind: FollowKind
-  /** edition.id for a volume; Comic Vine's arc id for an arc; the list file's id for a list. See db.ts. */
+  /**
+   * edition.id for a volume; Comic Vine's arc id for an arc; the list file's id for a list;
+   * for a story of a best-of, its first issue's Comic Vine id (see bestOfStories). See db.ts.
+   */
   refId: number
   name: string
   createdAt: string

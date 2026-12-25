@@ -41,7 +41,8 @@ export function soonFor(follow: ApiFollow, upcoming: ApiUpcoming | undefined): F
 }
 
 /**
- * The unread comics this follow holds: its edition's, its arc's, or its reading list's.
+ * The unread comics this follow holds: its edition's, its arc's, or its reading list's -
+ * or, for a story of a best-of, the story's, which the server hands over as a list's.
  * A run's are those the shelf gives its edition, which takes in the annuals it has
  * claimed - they live in editions of their own, and the Unread shelf draws them with it.
  */

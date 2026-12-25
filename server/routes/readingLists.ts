@@ -1,6 +1,6 @@
 import {
-  listReadingLists, getReadingListBySlug, issuesIn, hasExtras, nextIssueIndex,
-  getListLength, findReadingListIssue,
+  listReadingLists, getReadingListBySlug, issuesIn, hasExtras, nextListIssue,
+  getListLength, findReadingListIssue, phaseIssues,
 } from '../models/readingLists.js'
 import type { ListLength, ReadingList } from '../readingLists/types.js'
 import { ownedIssueIds } from '../models/arcs.js'
@@ -15,11 +15,15 @@ interface SlugParams { slug: string }
 
 /** The next issue in each length, by Comic Vine id, or null when you have read it all. */
 function nextIn(list: ReadingList, finished: Set<number>) {
-  const next = (length: ListLength) => {
-    const run = issuesIn(list, length)
-    return run[nextIssueIndex(run, finished)]?.cv ?? null
-  }
+  const next = (length: ListLength) => nextListIssue(list, length, finished)?.cv ?? null
   return { core: next('core'), full: next('full') }
+}
+
+/** A best-of's stories, and how many you have finished - every issue read. Null for a list. */
+function storiesOf(list: ReadingList, finished: Set<number>) {
+  if (!list.bestOf) return null
+  const done = list.phases.filter((phase) => phaseIssues(phase).every((i) => finished.has(i.cv)))
+  return { total: list.phases.length, read: done.length }
 }
 
 export interface ReadingListRouteOpts {
@@ -43,7 +47,7 @@ export default async function readingListRoutes(app: App, opts: ReadingListRoute
         const length = getListLength(app.db, list.id)
         const run = issuesIn(list, length)
         const read = run.filter((i) => finished.has(i.cv)).length
-        const next = run[nextIssueIndex(run, finished)]
+        const next = nextListIssue(list, length, finished)
         const nextBook = next && owned.get(next.cv)
         return {
           id: list.id,
@@ -57,6 +61,8 @@ export default async function readingListRoutes(app: App, opts: ReadingListRoute
           length,
           total: run.length,
           read,
+          // A best-of is chosen by the story, so the shelf counts those too.
+          stories: storiesOf(list, finished),
           // Only once you have started - an unread list is opened, not continued - and only
           // when it is a comic you have, as on the list's page: a gap has nothing to open.
           next: read > 0 && next && nextBook != null
@@ -87,6 +93,7 @@ export default async function readingListRoutes(app: App, opts: ReadingListRoute
         years: list.years ?? null,
         description: list.description ?? null,
         cover: list.cover ?? null,
+        bestOf: list.bestOf ?? null,
       },
       length: getListLength(app.db, list.id),
       hasExtras: hasExtras(list),
@@ -96,6 +103,10 @@ export default async function readingListRoutes(app: App, opts: ReadingListRoute
       phases: list.phases.map((phase) => ({
         name: phase.name,
         note: phase.note ?? null,
+        teaser: phase.teaser ?? null,
+        cover: phase.cover ?? null,
+        // What a best-of's story is followed under. A list's phase is not followed alone.
+        storyId: phase.storyId ?? null,
         sections: (phase.sections ?? [{ name: null, note: undefined, issues: phase.issues }]).map((section) => ({
           name: section.name,
           note: section.note ?? null,
